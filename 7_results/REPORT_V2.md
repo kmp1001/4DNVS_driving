@@ -98,7 +98,8 @@ F3 在缺失区域 C 改善 0.078（过拟合组）/ 0.062（验证组），门�
 ### 3.2 稀疏先验是否起作用 / 是否抑制补全
 - 生成体素（每样本平均）1000 / 2000 / 3000 步：255k / 243k / 227k，Teacher 占据 54k；Gaussian/Teacher 4.73 → 4.24。
 - 没有看到有效补全被抑制：生成对 Teacher 非 keep 占据的召回 0.86 / 0.91 / 0.90，C 区域 LPIPS 0.556 / 0.556 / 0.541。
-- 但数量远未压到 2 倍：3000 步时预测占据体素中约 50% 落在 teacher-unknown，3.6% 在 teacher free，0.8% 的生成体素在学生可靠 free。
+- 但数量远未压到 2 倍：3000 步时 teacher-unknown 体素中约 50% 被判为占据（`share_unknown`）；生成体素中 3.6% 在 teacher free，0.8% 在学生可靠 free。
+  （2026-11-29 更正：原文把 `share_unknown` 写成了“预测占据体素中落在 teacher-unknown 的比例”，那个比例实际约 76%，见 REPORT_V2_LOC.md。）
 - 3000 步、t = 0.75、sample 0 的参数梯度范数（乘权重后）：FM static 1.06，occupancy 0.28，render 0.79，sparse 0.089（1.77×0.05），silhouette 0.051，weak-free 0.017。
 - 1000 → 3000 步各指标仍在缓慢下降；按约定在 3000 步停止，不做外推。
 

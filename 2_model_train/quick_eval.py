@@ -7,7 +7,8 @@ Methods: sampled (full conditions) | mono (current evidence) | fusion (current +
 context.
 Pixel regions: A current-visible (evidence preservation), B history-only, C never seen by the student; static, vehicle;
 camera groups front / side / rear.
-Structure (predicted occupied static voxels): share in occupied / free / unknown teacher voxels; share of current-evidence
+Structure (static voxels): share_occupied / share_free / share_unknown = share OF the teacher occupied / free / unknown
+voxels that is predicted occupied (NOT the label composition of the predicted voxels); share of current-evidence
 voxels kept; unsupported = farther than 1 m from every LiDAR-map point; floating = in a 26-connected component that
 touches no current / history evidence voxel and no teacher voxel; count ratio to the teacher.
 Vehicles: share of predicted occupied voxels outside the reference box (teacher's share as reference); share of the

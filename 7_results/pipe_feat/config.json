@@ -1,0 +1,13 @@
+{
+ "stage": "feat",
+ "out": "/fs/gamma-projects/FFD3D/dggt_scene_20261127/stage9/results/pipe_feat",
+ "steps": 5000,
+ "save": 1000,
+ "init": null,
+ "scenes": null,
+ "world": 4,
+ "lr": 0.0001,
+ "warmup": 500,
+ "params": 20728224,
+ "pairs": 152
+}

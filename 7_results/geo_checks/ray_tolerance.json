@@ -1,0 +1,732 @@
+{
+ "nus_0420_c2": {
+  "r1_K1/teacher_occupied": {
+   "n": 67199,
+   "near": 0.8276462554931641,
+   "empty": 0.15370763838291168,
+   "unreached": 0.018646111711859703
+  },
+  "r1_K1/teacher_unknown": {
+   "n": 291043,
+   "near": 0.4295275807380676,
+   "empty": 0.4576849341392517,
+   "unreached": 0.11278745532035828
+  },
+  "r1_K1/teacher_free": {
+   "n": 212927,
+   "near": 0.1048528403043747,
+   "empty": 0.8897744417190552,
+   "unreached": 0.0053727333433926105
+  },
+  "r1_K1/v2_generated_unknown": {
+   "n": 136802,
+   "near": 0.6061534285545349,
+   "empty": 0.24319088459014893,
+   "unreached": 0.15065568685531616
+  },
+  "r1_K1/oracle": {
+   "completeness": 0.9936293888696431,
+   "accuracy": 0.9670880525018524,
+   "unsupported": 0.013579108133855544,
+   "positives": 113607,
+   "positives_over_teacher": 1.7966231107711792,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8336880207061768,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9956034886801296,
+   "with_conflicts_accuracy": 0.9017345473305539,
+   "with_conflicts_unsupported": 0.046647331948298176
+  },
+  "r1_K3/teacher_occupied": {
+   "n": 67199,
+   "near": 0.8276462554931641,
+   "empty": 0.15221953392028809,
+   "unreached": 0.020134227350354195
+  },
+  "r1_K3/teacher_unknown": {
+   "n": 291043,
+   "near": 0.4295275807380676,
+   "empty": 0.4477517008781433,
+   "unreached": 0.12272069603204727
+  },
+  "r1_K3/teacher_free": {
+   "n": 212927,
+   "near": 0.1048528403043747,
+   "empty": 0.8877408504486084,
+   "unreached": 0.007406294345855713
+  },
+  "r1_K3/v2_generated_unknown": {
+   "n": 136802,
+   "near": 0.6061534285545349,
+   "empty": 0.23484306037425995,
+   "unreached": 0.15900352597236633
+  },
+  "r1_K3/oracle": {
+   "completeness": 0.9936395777718908,
+   "accuracy": 0.9664480742206978,
+   "unsupported": 0.013833275411371804,
+   "positives": 113707,
+   "positives_over_teacher": 1.7979815006256104,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8351761102676392,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9956034886801296,
+   "with_conflicts_accuracy": 0.9017345473305539,
+   "with_conflicts_unsupported": 0.046647331948298176
+  },
+  "r2_K1/teacher_occupied": {
+   "n": 67199,
+   "near": 0.9012336730957031,
+   "empty": 0.09315615147352219,
+   "unreached": 0.005610202439129353
+  },
+  "r2_K1/teacher_unknown": {
+   "n": 291043,
+   "near": 0.5618173480033875,
+   "empty": 0.3596478998661041,
+   "unreached": 0.07853478938341141
+  },
+  "r2_K1/teacher_free": {
+   "n": 212927,
+   "near": 0.23381252586841583,
+   "empty": 0.7624209523200989,
+   "unreached": 0.003766549052670598
+  },
+  "r2_K1/v2_generated_unknown": {
+   "n": 136802,
+   "near": 0.7472478747367859,
+   "empty": 0.16097718477249146,
+   "unreached": 0.09177497774362564
+  },
+  "r2_K1/oracle": {
+   "completeness": 0.9938306196890347,
+   "accuracy": 0.943378217647318,
+   "unsupported": 0.013223007004302456,
+   "positives": 117547,
+   "positives_over_teacher": 1.850143313407898,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8923197984695435,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9956034886801296,
+   "with_conflicts_accuracy": 0.9017345473305539,
+   "with_conflicts_unsupported": 0.046647331948298176
+  },
+  "r2_K3/teacher_occupied": {
+   "n": 67199,
+   "near": 0.9012336730957031,
+   "empty": 0.09233768284320831,
+   "unreached": 0.00642866687849164
+  },
+  "r2_K3/teacher_unknown": {
+   "n": 291043,
+   "near": 0.5618173480033875,
+   "empty": 0.3526420593261719,
+   "unreached": 0.08554062247276306
+  },
+  "r2_K3/teacher_free": {
+   "n": 212927,
+   "near": 0.23381252586841583,
+   "empty": 0.7610777616500854,
+   "unreached": 0.0051097325049340725
+  },
+  "r2_K3/v2_generated_unknown": {
+   "n": 136802,
+   "near": 0.7472478747367859,
+   "empty": 0.15540708601474762,
+   "unreached": 0.09734506905078888
+  },
+  "r2_K3/oracle": {
+   "completeness": 0.9938306196890347,
+   "accuracy": 0.9429974239855567,
+   "unsupported": 0.013474537088002836,
+   "positives": 117602,
+   "positives_over_teacher": 1.8508903980255127,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8931382894515991,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9956034886801296,
+   "with_conflicts_accuracy": 0.9017345473305539,
+   "with_conflicts_unsupported": 0.046647331948298176
+  }
+ },
+ "nus_0804_c3": {
+  "r1_K1/teacher_occupied": {
+   "n": 27275,
+   "near": 0.4434463679790497,
+   "empty": 0.5088542699813843,
+   "unreached": 0.04769935831427574
+  },
+  "r1_K1/teacher_unknown": {
+   "n": 453760,
+   "near": 0.10747972130775452,
+   "empty": 0.4117881655693054,
+   "unreached": 0.48073211312294006
+  },
+  "r1_K1/teacher_free": {
+   "n": 100890,
+   "near": 0.01880265586078167,
+   "empty": 0.815710186958313,
+   "unreached": 0.1654871702194214
+  },
+  "r1_K1/v2_generated_unknown": {
+   "n": 202738,
+   "near": 0.2230415642261505,
+   "empty": 0.4086554944515228,
+   "unreached": 0.36830294132232666
+  },
+  "r1_K1/oracle": {
+   "completeness": 0.9858338944720426,
+   "accuracy": 0.7911495360886854,
+   "unsupported": 0.1478491384504157,
+   "positives": 25297,
+   "positives_over_teacher": 1.1245256662368774,
+   "teacher_recall_if_conflicts_predicted_empty": 0.48799267411231995,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.987333087702804,
+   "with_conflicts_accuracy": 0.5769597760861729,
+   "with_conflicts_unsupported": 0.2771781768834418
+  },
+  "r1_K3/teacher_occupied": {
+   "n": 27275,
+   "near": 0.4434463679790497,
+   "empty": 0.4880659878253937,
+   "unreached": 0.06848762929439545
+  },
+  "r1_K3/teacher_unknown": {
+   "n": 453760,
+   "near": 0.10747972130775452,
+   "empty": 0.3774881064891815,
+   "unreached": 0.515032172203064
+  },
+  "r1_K3/teacher_free": {
+   "n": 100890,
+   "near": 0.01880265586078167,
+   "empty": 0.7699474692344666,
+   "unreached": 0.21124987304210663
+  },
+  "r1_K3/v2_generated_unknown": {
+   "n": 202738,
+   "near": 0.2230415642261505,
+   "empty": 0.3677455484867096,
+   "unreached": 0.4092128872871399
+  },
+  "r1_K3/oracle": {
+   "completeness": 0.9862404553481813,
+   "accuracy": 0.7795982460298649,
+   "unsupported": 0.15308722446077272,
+   "positives": 25853,
+   "positives_over_teacher": 1.1433603763580322,
+   "teacher_recall_if_conflicts_predicted_empty": 0.5083776116371155,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.987333087702804,
+   "with_conflicts_accuracy": 0.5769597760861729,
+   "with_conflicts_unsupported": 0.2771781768834418
+  },
+  "r2_K1/teacher_occupied": {
+   "n": 27275,
+   "near": 0.5786251425743103,
+   "empty": 0.3881576657295227,
+   "unreached": 0.033217232674360275
+  },
+  "r2_K1/teacher_unknown": {
+   "n": 453760,
+   "near": 0.1972033679485321,
+   "empty": 0.36105209589004517,
+   "unreached": 0.44174453616142273
+  },
+  "r2_K1/teacher_free": {
+   "n": 100890,
+   "near": 0.048359598964452744,
+   "empty": 0.7893151044845581,
+   "unreached": 0.16232530772686005
+  },
+  "r2_K1/v2_generated_unknown": {
+   "n": 202738,
+   "near": 0.3862423300743103,
+   "empty": 0.321562796831131,
+   "unreached": 0.29219484329223633
+  },
+  "r2_K1/oracle": {
+   "completeness": 0.9863166855124573,
+   "accuracy": 0.744210295247503,
+   "unsupported": 0.1346723740533421,
+   "positives": 28545,
+   "positives_over_teacher": 1.2345528602600098,
+   "teacher_recall_if_conflicts_predicted_empty": 0.6070760488510132,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.987333087702804,
+   "with_conflicts_accuracy": 0.5769597760861729,
+   "with_conflicts_unsupported": 0.2771781768834418
+  },
+  "r2_K3/teacher_occupied": {
+   "n": 27275,
+   "near": 0.5786251425743103,
+   "empty": 0.3748120963573456,
+   "unreached": 0.046562787145376205
+  },
+  "r2_K3/teacher_unknown": {
+   "n": 453760,
+   "near": 0.1972033679485321,
+   "empty": 0.3325766921043396,
+   "unreached": 0.4702199399471283
+  },
+  "r2_K3/teacher_free": {
+   "n": 100890,
+   "near": 0.048359598964452744,
+   "empty": 0.7444345355033875,
+   "unreached": 0.2072058618068695
+  },
+  "r2_K3/v2_generated_unknown": {
+   "n": 202738,
+   "near": 0.3862423300743103,
+   "empty": 0.29269301891326904,
+   "unreached": 0.32106462121009827
+  },
+  "r2_K3/oracle": {
+   "completeness": 0.9863166855124573,
+   "accuracy": 0.737070956871484,
+   "unsupported": 0.14041905590129633,
+   "positives": 28898,
+   "positives_over_teacher": 1.2465108633041382,
+   "teacher_recall_if_conflicts_predicted_empty": 0.6200183033943176,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.987333087702804,
+   "with_conflicts_accuracy": 0.5769597760861729,
+   "with_conflicts_unsupported": 0.2771781768834418
+  }
+ },
+ "nus_0420_c3": {
+  "r1_K1/teacher_occupied": {
+   "n": 48055,
+   "near": 0.807741105556488,
+   "empty": 0.18110498785972595,
+   "unreached": 0.01115388609468937
+  },
+  "r1_K1/teacher_unknown": {
+   "n": 369083,
+   "near": 0.23561367392539978,
+   "empty": 0.2476949691772461,
+   "unreached": 0.5166913866996765
+  },
+  "r1_K1/teacher_free": {
+   "n": 160303,
+   "near": 0.09614293277263641,
+   "empty": 0.8880245685577393,
+   "unreached": 0.01583251729607582
+  },
+  "r1_K1/v2_generated_unknown": {
+   "n": 173606,
+   "near": 0.39484235644340515,
+   "empty": 0.14160801470279694,
+   "unreached": 0.4635496437549591
+  },
+  "r1_K1/oracle": {
+   "completeness": 0.9975030780029227,
+   "accuracy": 0.924051802816576,
+   "unsupported": 0.044362804561050795,
+   "positives": 74176,
+   "positives_over_teacher": 1.6741582155227661,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8058682680130005,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9976986894036154,
+   "with_conflicts_accuracy": 0.8456324044718838,
+   "with_conflicts_unsupported": 0.08051059569497743
+  },
+  "r1_K3/teacher_occupied": {
+   "n": 48055,
+   "near": 0.807741105556488,
+   "empty": 0.17960670590400696,
+   "unreached": 0.012652168981730938
+  },
+  "r1_K3/teacher_unknown": {
+   "n": 369083,
+   "near": 0.23561367392539978,
+   "empty": 0.23839624226093292,
+   "unreached": 0.5259900689125061
+  },
+  "r1_K3/teacher_free": {
+   "n": 160303,
+   "near": 0.09614293277263641,
+   "empty": 0.8658665418624878,
+   "unreached": 0.03799055516719818
+  },
+  "r1_K3/v2_generated_unknown": {
+   "n": 173606,
+   "near": 0.39484235644340515,
+   "empty": 0.13518542051315308,
+   "unreached": 0.4699722230434418
+  },
+  "r1_K3/oracle": {
+   "completeness": 0.9975030780029227,
+   "accuracy": 0.9233726205455574,
+   "unsupported": 0.044801274429450366,
+   "positives": 74244,
+   "positives_over_teacher": 1.6754734516143799,
+   "teacher_recall_if_conflicts_predicted_empty": 0.807283341884613,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9976986894036154,
+   "with_conflicts_accuracy": 0.8456324044718838,
+   "with_conflicts_unsupported": 0.08051059569497743
+  },
+  "r2_K1/teacher_occupied": {
+   "n": 48055,
+   "near": 0.8854021430015564,
+   "empty": 0.1123296245932579,
+   "unreached": 0.0022682342678308487
+  },
+  "r2_K1/teacher_unknown": {
+   "n": 369083,
+   "near": 0.3243443965911865,
+   "empty": 0.1963271200656891,
+   "unreached": 0.4793284833431244
+  },
+  "r2_K1/teacher_free": {
+   "n": 160303,
+   "near": 0.21362045407295227,
+   "empty": 0.7710211277008057,
+   "unreached": 0.015358415432274342
+  },
+  "r2_K1/v2_generated_unknown": {
+   "n": 173606,
+   "near": 0.5250279307365417,
+   "empty": 0.08278515934944153,
+   "unreached": 0.3921869099140167
+  },
+  "r2_K1/oracle": {
+   "completeness": 0.9975030780029227,
+   "accuracy": 0.8971308139210723,
+   "unsupported": 0.042853797517758196,
+   "positives": 77294,
+   "positives_over_teacher": 1.734464168548584,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8707522749900818,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9976986894036154,
+   "with_conflicts_accuracy": 0.8456324044718838,
+   "with_conflicts_unsupported": 0.08051059569497743
+  },
+  "r2_K3/teacher_occupied": {
+   "n": 48055,
+   "near": 0.8854021430015564,
+   "empty": 0.11114348471164703,
+   "unreached": 0.0034543750807642937
+  },
+  "r2_K3/teacher_unknown": {
+   "n": 369083,
+   "near": 0.3243443965911865,
+   "empty": 0.18850773572921753,
+   "unreached": 0.48714786767959595
+  },
+  "r2_K3/teacher_free": {
+   "n": 160303,
+   "near": 0.21362045407295227,
+   "empty": 0.7498112916946411,
+   "unreached": 0.03656825050711632
+  },
+  "r2_K3/v2_generated_unknown": {
+   "n": 173606,
+   "near": 0.5250279307365417,
+   "empty": 0.07873576134443283,
+   "unreached": 0.3962363004684448
+  },
+  "r2_K3/oracle": {
+   "completeness": 0.9975030780029227,
+   "accuracy": 0.8966009138526692,
+   "unsupported": 0.043285411790928374,
+   "positives": 77347,
+   "positives_over_teacher": 1.7354892492294312,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8718551397323608,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9976986894036154,
+   "with_conflicts_accuracy": 0.8456324044718838,
+   "with_conflicts_unsupported": 0.08051059569497743
+  }
+ },
+ "nus_0120_c1": {
+  "r1_K1/teacher_occupied": {
+   "n": 56182,
+   "near": 0.7609198689460754,
+   "empty": 0.1993343085050583,
+   "unreached": 0.03974582627415657
+  },
+  "r1_K1/teacher_unknown": {
+   "n": 325852,
+   "near": 0.2756282091140747,
+   "empty": 0.2542749345302582,
+   "unreached": 0.4700968563556671
+  },
+  "r1_K1/teacher_free": {
+   "n": 194848,
+   "near": 0.05378551408648491,
+   "empty": 0.9196963906288147,
+   "unreached": 0.02651810646057129
+  },
+  "r1_K1/v2_generated_unknown": {
+   "n": 185959,
+   "near": 0.3755827844142914,
+   "empty": 0.14975343644618988,
+   "unreached": 0.47466376423835754
+  },
+  "r1_K1/oracle": {
+   "completeness": 0.9890306114499225,
+   "accuracy": 0.9216241025060671,
+   "unsupported": 0.020911137098092447,
+   "positives": 66585,
+   "positives_over_teacher": 1.2664341926574707,
+   "teacher_recall_if_conflicts_predicted_empty": 0.783827543258667,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9903082959117213,
+   "with_conflicts_accuracy": 0.8259228553975041,
+   "with_conflicts_unsupported": 0.049938912645082434
+  },
+  "r1_K3/teacher_occupied": {
+   "n": 56182,
+   "near": 0.7609198689460754,
+   "empty": 0.1960948407649994,
+   "unreached": 0.04298529773950577
+  },
+  "r1_K3/teacher_unknown": {
+   "n": 325852,
+   "near": 0.2756282091140747,
+   "empty": 0.2460196614265442,
+   "unreached": 0.4783521294593811
+  },
+  "r1_K3/teacher_free": {
+   "n": 194848,
+   "near": 0.05378551408648491,
+   "empty": 0.9108587503433228,
+   "unreached": 0.035355765372514725
+  },
+  "r1_K3/v2_generated_unknown": {
+   "n": 185959,
+   "near": 0.3755827844142914,
+   "empty": 0.14251528680324554,
+   "unreached": 0.4819019138813019
+  },
+  "r1_K3/oracle": {
+   "completeness": 0.9890867049140991,
+   "accuracy": 0.9199086677790462,
+   "unsupported": 0.021691402476508248,
+   "positives": 66767,
+   "positives_over_teacher": 1.2693324089050293,
+   "teacher_recall_if_conflicts_predicted_empty": 0.7870670557022095,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9903082959117213,
+   "with_conflicts_accuracy": 0.8259228553975041,
+   "with_conflicts_unsupported": 0.049938912645082434
+  },
+  "r2_K1/teacher_occupied": {
+   "n": 56182,
+   "near": 0.884874165058136,
+   "empty": 0.09958705306053162,
+   "unreached": 0.015538784675300121
+  },
+  "r2_K1/teacher_unknown": {
+   "n": 325852,
+   "near": 0.4798159897327423,
+   "empty": 0.1781238168478012,
+   "unreached": 0.3420602083206177
+  },
+  "r2_K1/teacher_free": {
+   "n": 194848,
+   "near": 0.1529243290424347,
+   "empty": 0.821291446685791,
+   "unreached": 0.0257842019200325
+  },
+  "r2_K1/v2_generated_unknown": {
+   "n": 185959,
+   "near": 0.6293215155601501,
+   "empty": 0.081550233066082,
+   "unreached": 0.28912824392318726
+  },
+  "r2_K1/oracle": {
+   "completeness": 0.9892923809494131,
+   "accuracy": 0.881386947487722,
+   "unsupported": 0.019633075179448456,
+   "positives": 71762,
+   "positives_over_teacher": 1.3488757610321045,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8759745359420776,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9903082959117213,
+   "with_conflicts_accuracy": 0.8259228553975041,
+   "with_conflicts_unsupported": 0.049938912645082434
+  },
+  "r2_K3/teacher_occupied": {
+   "n": 56182,
+   "near": 0.884874165058136,
+   "empty": 0.0976291373372078,
+   "unreached": 0.017496706917881966
+  },
+  "r2_K3/teacher_unknown": {
+   "n": 325852,
+   "near": 0.4798159897327423,
+   "empty": 0.17253845930099487,
+   "unreached": 0.3476455509662628
+  },
+  "r2_K3/teacher_free": {
+   "n": 194848,
+   "near": 0.1529243290424347,
+   "empty": 0.8127925395965576,
+   "unreached": 0.03428313508629799
+  },
+  "r2_K3/v2_generated_unknown": {
+   "n": 185959,
+   "near": 0.6293215155601501,
+   "empty": 0.07721594721078873,
+   "unreached": 0.2934625446796417
+  },
+  "r2_K3/oracle": {
+   "completeness": 0.9892923809494131,
+   "accuracy": 0.8803145707076662,
+   "unsupported": 0.020385785365623632,
+   "positives": 71872,
+   "positives_over_teacher": 1.3506274223327637,
+   "teacher_recall_if_conflicts_predicted_empty": 0.8779324293136597,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9903082959117213,
+   "with_conflicts_accuracy": 0.8259228553975041,
+   "with_conflicts_unsupported": 0.049938912645082434
+  }
+ },
+ "nus_0315_c2": {
+  "r1_K1/teacher_occupied": {
+   "n": 84199,
+   "near": 0.9213173389434814,
+   "empty": 0.07693678140640259,
+   "unreached": 0.0017458639340475202
+  },
+  "r1_K1/teacher_unknown": {
+   "n": 386737,
+   "near": 0.5610401630401611,
+   "empty": 0.2346193939447403,
+   "unreached": 0.20434041321277618
+  },
+  "r1_K1/teacher_free": {
+   "n": 95359,
+   "near": 0.5025745034217834,
+   "empty": 0.48980170488357544,
+   "unreached": 0.007623821496963501
+  },
+  "r1_K1/v2_generated_unknown": {
+   "n": 155588,
+   "near": 0.47549939155578613,
+   "empty": 0.1882728785276413,
+   "unreached": 0.3362277150154114
+  },
+  "r1_K1/oracle": {
+   "completeness": 0.8110937492249158,
+   "accuracy": 0.9711537682415953,
+   "unsupported": 0.01035547308630369,
+   "positives": 99884,
+   "positives_over_teacher": 1.2824262380599976,
+   "teacher_recall_if_conflicts_predicted_empty": 0.49463769793510437,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9706008700785254,
+   "with_conflicts_accuracy": 0.9426984165240655,
+   "with_conflicts_unsupported": 0.016075775469378883
+  },
+  "r1_K3/teacher_occupied": {
+   "n": 84199,
+   "near": 0.9213173389434814,
+   "empty": 0.07568973302841187,
+   "unreached": 0.002992909634485841
+  },
+  "r1_K3/teacher_unknown": {
+   "n": 386737,
+   "near": 0.5610401630401611,
+   "empty": 0.2126949280500412,
+   "unreached": 0.22626487910747528
+  },
+  "r1_K3/teacher_free": {
+   "n": 95359,
+   "near": 0.5025745034217834,
+   "empty": 0.4780985414981842,
+   "unreached": 0.019326964393258095
+  },
+  "r1_K3/v2_generated_unknown": {
+   "n": 155588,
+   "near": 0.47549939155578613,
+   "empty": 0.151746928691864,
+   "unreached": 0.37275367975234985
+  },
+  "r1_K3/oracle": {
+   "completeness": 0.8110947413326984,
+   "accuracy": 0.9705105990186393,
+   "unsupported": 0.01054233939531346,
+   "positives": 99973,
+   "positives_over_teacher": 1.2833510637283325,
+   "teacher_recall_if_conflicts_predicted_empty": 0.49569472670555115,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9706008700785254,
+   "with_conflicts_accuracy": 0.9426984165240655,
+   "with_conflicts_unsupported": 0.016075775469378883
+  },
+  "r2_K1/teacher_occupied": {
+   "n": 84199,
+   "near": 0.9707953929901123,
+   "empty": 0.02820698544383049,
+   "unreached": 0.0009976365836337209
+  },
+  "r2_K1/teacher_unknown": {
+   "n": 386737,
+   "near": 0.6877878308296204,
+   "empty": 0.12613223493099213,
+   "unreached": 0.1860799491405487
+  },
+  "r2_K1/teacher_free": {
+   "n": 95359,
+   "near": 0.7136505246162415,
+   "empty": 0.2813158631324768,
+   "unreached": 0.005033609922975302
+  },
+  "r2_K1/v2_generated_unknown": {
+   "n": 155588,
+   "near": 0.5943388938903809,
+   "empty": 0.10315705835819244,
+   "unreached": 0.3025040626525879
+  },
+  "r2_K1/oracle": {
+   "completeness": 0.8111086308416546,
+   "accuracy": 0.9535462397971313,
+   "unsupported": 0.010175132736349957,
+   "positives": 102661,
+   "positives_over_teacher": 1.311282992362976,
+   "teacher_recall_if_conflicts_predicted_empty": 0.5276190638542175,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9706008700785254,
+   "with_conflicts_accuracy": 0.9426984165240655,
+   "with_conflicts_unsupported": 0.016075775469378883
+  },
+  "r2_K3/teacher_occupied": {
+   "n": 84199,
+   "near": 0.9707953929901123,
+   "empty": 0.027684414759278297,
+   "unreached": 0.0015202080830931664
+  },
+  "r2_K3/teacher_unknown": {
+   "n": 386737,
+   "near": 0.6877878308296204,
+   "empty": 0.1099739596247673,
+   "unreached": 0.20223821699619293
+  },
+  "r2_K3/teacher_free": {
+   "n": 95359,
+   "near": 0.7136505246162415,
+   "empty": 0.2730523645877838,
+   "unreached": 0.013297119177877903
+  },
+  "r2_K3/v2_generated_unknown": {
+   "n": 155588,
+   "near": 0.5943388938903809,
+   "empty": 0.07660616189241409,
+   "unreached": 0.32905495166778564
+  },
+  "r2_K3/oracle": {
+   "completeness": 0.8111086308416546,
+   "accuracy": 0.9532742858048263,
+   "unsupported": 0.010362365915104643,
+   "positives": 102697,
+   "positives_over_teacher": 1.3116570711135864,
+   "teacher_recall_if_conflicts_predicted_empty": 0.5280466675758362,
+   "teacher_recall_if_conflicts_predicted_occupied": 1.0,
+   "with_conflicts_completeness": 0.9706008700785254,
+   "with_conflicts_accuracy": 0.9426984165240655,
+   "with_conflicts_unsupported": 0.016075775469378883
+  }
+ }
+}
