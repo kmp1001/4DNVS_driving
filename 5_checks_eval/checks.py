@@ -215,7 +215,7 @@ def bench_sample(model, dec, M, data, k, norm, shape, use_checkpoint, repeats=3)
             gen = torch.Generator('cuda').manual_seed(0)
             def step():
                 out = forward_losses(model, dec, M, [full], norm, np.random.default_rng(0), gen, render_step, drop=0.0, t_fixed=0.75)
-                (out['fm'] + out['occ'] + (0.1 * out['render'] if render_step else 0)).backward()
+                total_loss(out).backward()
                 return out
             _, r[name] = timed(step)
             model.zero_grad(set_to_none=True)
@@ -240,7 +240,7 @@ def check_bench(A):
             sample_, = [assemble(data, k, np.random.default_rng(n), norm, DOMAIN, render=render_step)]
             out = forward_losses(model, dec, M, [sample_], norm, np.random.default_rng(n), torch.Generator('cuda').manual_seed(n), render_step)
             opt.zero_grad(set_to_none=True)
-            (out['fm'] + out['occ'] + (LAMBDA_RENDER * out['render'] if render_step else 0)).backward()
+            total_loss(out).backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             return sample_
@@ -320,14 +320,15 @@ def check_sanity(A):
             if not sel:
                 continue
             label = torch.cat([g[0].reshape(-1) for g in sel])
-            target = torch.cat([clean_target(g[0], g[1], norm).reshape(-1, Y_C) for g in sel])
+            stats = norm['static' if part == 'static' else 'object']
+            target = torch.cat([clean_target(g[0], g[1], stats).reshape(-1, Y_C) for g in sel])
             raw = torch.cat([g[1].reshape(-1, Y_C) for g in sel])
             pred = torch.cat([g[2].reshape(-1, Y_C) for g in sel])
             occ = torch.cat([g[3].reshape(-1) for g in sel]) > 0
             o, f = label == 1, label == 0
             if not o.any():
                 continue
-            offset = (pred * norm['y_std'] + norm['y_mean'])[:, :3].clamp(-0.5, 0.5)
+            offset = (pred * stats['y_std'] + stats['y_mean'])[:, :3].clamp(-0.5, 0.5)
             rec[part] = dict(precision=float((occ & o).sum() / (occ & (o | f)).sum().clamp(min=1)), recall=float((occ & o).sum() / o.sum()),
                              all_occupied_precision=float(o.sum() / (o | f).sum()), code_mse=float((pred - target)[o][:, 3:].pow(2).mean()),
                              code_mse_mean_predictor=float(target[o][:, 3:].pow(2).mean()), offset_error_m=float(((offset - raw[:, :3])[o] * VOX).norm(dim=1).mean()),
@@ -401,7 +402,7 @@ def check_audit(A):
     g = torch.Generator('cuda').manual_seed(0)
     out = {}
     label = s['label']
-    yt, v = noisy_state(label, s['y'], torch.tensor(1.0, device='cuda'), norm, g)
+    yt, v = noisy_state(label, s['y'], torch.tensor(1.0, device='cuda'), norm['static'], g)
     out['unknown_state_at_t1_is_null'] = bool((yt[label == -1] == 0).all()) and bool((yt[label == 0] == 0).all())
     rng = np.random.default_rng(0)
     ts = np.array([sample_t(n % RENDER_EVERY == RENDER_EVERY - 1, rng) for n in range(400000)])
@@ -410,7 +411,7 @@ def check_audit(A):
     pads, supervised = 0, 0
     for o in s['objects']:
         pad = o['label'] == PADDING
-        st, _ = noisy_state(o['label'], o['y'], torch.tensor(0.3, device='cuda'), norm, g)
+        st, _ = noisy_state(o['label'], o['y'], torch.tensor(0.3, device='cuda'), norm['object'], g)
         assert bool((pad == ~o['valid']).all()) and bool((st[pad] == 0).all())
         pads += int(pad.sum()); supervised += int(((o['label'] >= 0) & pad).sum())
     out['padding'] = dict(voxels=pads, supervised=supervised, noisy_state_zero=True)
@@ -430,11 +431,18 @@ def check_audit(A):
         assert not bool((t['static_mask'] & t['vehicle_mask']).any())
     out['target_vehicle_mask'] = dict(instance_pixels=vehicle_px, missing_from_target=outside, note='instance mask, no depth / box filter')
     model, dec = build_model(), Decoders()
+    r = forward_losses(model, dec, Metrics(), [s], norm, np.random.default_rng(0), g, True, drop=0.0, t_fixed=0.75)
+    assert torch.isfinite(total_loss(r))
+    total_loss(r).backward()
+    out['losses'] = {k: float(v) for k, v in r.items() if k != 'stats'}
+    out['silhouette_pixels'] = dict(foreground=[int(t['vehicle_fit'].sum()) for t in s['targets']], background=[int(t['vehicle_back'].sum()) for t in s['targets']],
+                                    overlap=int(sum((t['vehicle_back'] & t['vehicle_mask']).sum() for t in s['targets'])))
+    model.zero_grad(set_to_none=True)
     res = sample(model, [s], norm, 0, steps=2)[0]
     out['sampling_padding_zero'] = all(bool((y[~o['valid']] == 0).all()) for o, (y, _) in zip(s['objects'], res['objects']))
     res['occ'] = torch.zeros_like(res['occ']) + 0.3
     parts, obj = support_gaussians(dec, s, res, norm, 0.5)
-    ref = predicted_gaussians(dec, dec.static, res['y'].reshape(-1, Y_C)[:100], grid_centres(s['lo'], s['shape'])[:100], norm)
+    ref = predicted_gaussians(dec, dec.static, res['y'].reshape(-1, Y_C)[:100], grid_centres(s['lo'], s['shape'])[:100], norm['static'])
     ratio = parts[0][2][:100 * N_GS] / ref[2].clamp(min=1e-9)
     out['inference_opacity_gating'] = dict(opacity_over_decoder=float(ratio.median()), sigmoid_logit=float(torch.sigmoid(torch.tensor(0.3))))
     dump('audit', out)

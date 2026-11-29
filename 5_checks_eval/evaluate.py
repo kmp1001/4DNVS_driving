@@ -86,7 +86,7 @@ def diffusion_scene(dec, s, result, norm, threshold):
         if valid is not None:
             keep &= valid.reshape(-1)
         centres = grid_centres(lo, shape)
-        sup[key] = (torch.floor(centres[keep] / VOX).long(), predicted_tokens(y.reshape(-1, Y_C)[keep], centres[keep], norm)[1])
+        sup[key] = (torch.floor(centres[keep] / VOX).long(), predicted_tokens(y.reshape(-1, Y_C)[keep], centres[keep], norm['static' if key == 'static' else 'object'])[1])
     return parts, obj, sup
 
 
@@ -112,8 +112,11 @@ def region_masks(data, k, s, target):
         seen_cur[vv, uu] = object_votes(p, object_posed_views(data, i, cur))[0] >= 1
         seen_past[vv, uu] = object_votes(p, object_posed_views(data, i, past))[0] >= 1
     m = target['mask']
-    return dict(all=m, static=target['static_mask'], vehicle=target['vehicle_mask'], A=m & seen_cur, B=m & ~seen_cur & seen_past,
-                C=m & ~seen_cur & ~seen_past)
+    out = dict(all=m, static=target['static_mask'], vehicle=target['vehicle_mask'], A=m & seen_cur, B=m & ~seen_cur & seen_past,
+               C=m & ~seen_cur & ~seen_past)
+    for r in 'ABC':
+        out[f'{r}_static'], out[f'{r}_vehicle'] = out[r] & target['static_mask'], out[r] & target['vehicle_mask']
+    return out
 
 
 @torch.no_grad()

@@ -1,13 +1,13 @@
 """Task 12.4: train the ONE full-condition scene diffusion model (formal run only after the start conditions hold).
-  torchrun --standalone --nproc_per_node N train_flow.py --out results/train [--steps 10000]      (global batch = N x --batch)
+  torchrun --standalone --nproc_per_node 2 train_flow.py --out results/train      (formal run: 2 GPUs x batch 1 = global 2)
   python train_flow.py --overfit 4 --out results/sanity --steps S --lambda-render L      (short sanity check on fixed samples)
 AdamW lr 1e-4 (weight decay 0, fused), 500 warmup steps then constant, gradient clip 1.0, BF16 DiT (decoder / renderer
-fp32), no EMA, lambda_render 1.0. Gradient norms of every loss term, static and vehicle branch, at each validation. Sample of (rank, step, b) is deterministic: scene-chunk uniform over the training pairs, domain from
+fp32), no EMA, loss = flow.total_loss (static + 1.0 vehicle + 1.0 render + 0.1 silhouette). Gradient norms of every loss term, static and vehicle branch, at each validation. Sample of (rank, step, b) is deterministic: scene-chunk uniform over the training pairs, domain from
 dataset.choose_domain. Render supervision every 4th step. History and HD map dropped independently with p = 0.2 (off in
 --overfit). Checkpoint every 500 steps (latest.pt + model_<step>.pt; resumes from latest.pt). Every 1000 steps and at the
 end: quick_eval on 4 fixed validation samples (full sampling from pure noise, real rendering, structure statistics;
 split over the ranks) -> <out>/eval/step_<s>.json and images, plus gradient norms."""
-import argparse, json, os, time
+import argparse, hashlib, json, os, time
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from flow import *
@@ -18,18 +18,24 @@ LR, WARMUP, STEPS, SAVE, EVAL = 1e-4, 500, 10000, 500, 1000
 
 def grad_norms(model, dec, M, s, norm):
     """gradient norm of every loss term w.r.t. the DiT parameters, and w.r.t. the predictions of the static and vehicle
-    branches (render loss included), at t = 0.75."""
-    r = forward_losses(model, dec, M, [s], norm, np.random.default_rng(0), torch.Generator('cuda').manual_seed(0), True, drop=0.0, t_fixed=0.75,
-                       keep_outputs=True)
+    branches (render loss included), at t = 0.75. One forward per term (same seeds), so no graph is kept next to the
+    loaded data. As a training step, only 2 target views (an evaluation sample carries all of them)."""
+    s = dict(s, targets=s['targets'][::max(len(s['targets']) // 2, 1)][:2])
     params = list(model.parameters())
-    static = list(r['outputs']['static'])
-    objects = [x for o in r['outputs']['objects'] for x in o]
+    norm_of = lambda xs: float(torch.cat([x.flatten().float() for x in xs if x is not None] or [torch.zeros(1, device='cuda')]).norm())
     out = {}
-    for name in ['fm', 'occ', 'render']:
-        g = torch.autograd.grad(r[name], params + static + objects, retain_graph=True, allow_unused=True)
-        norm_of = lambda xs: float(torch.cat([x.flatten().float() for x in xs if x is not None] or [torch.zeros(1, device='cuda')]).norm())
+    for name in ['fm_static', 'occ_static', 'fm_object', 'occ_object', 'render', 'sil']:
+        torch.cuda.empty_cache()
+        r = forward_losses(model, dec, M, [s], norm, np.random.default_rng(0), torch.Generator('cuda').manual_seed(0), True, drop=0.0, t_fixed=0.75,
+                           keep_outputs=True)
+        if name not in r:
+            continue
+        static = list(r['outputs']['static'])
+        objects = [x for o in r['outputs']['objects'] for x in o]
+        g = torch.autograd.grad(r[name], params + static + objects, allow_unused=True)
         out[name] = dict(loss=float(r[name]), params=norm_of(g[:len(params)]), static_outputs=norm_of(g[len(params):len(params) + len(static)]),
                          object_outputs=norm_of(g[len(params) + len(static):]))
+        del r, g
     return out
 
 
@@ -46,6 +52,7 @@ def evaluate_step(net, dec, M, items, norm, out, step, rank, world):
     """items of this rank: (index, SceneData, sample)."""
     d = f'{out}/eval'
     os.makedirs(d, exist_ok=True)
+    torch.cuda.reset_peak_memory_stats()
     mine = [eval_item(net, dec, M, data, s, norm, 100 + n, f'{d}/step_{step}_{s["scene"]}') for n, data, s in items]
     torch.save(mine, f'{d}/step_{step}_rank{rank}.pt')
     if world > 1:
@@ -55,13 +62,14 @@ def evaluate_step(net, dec, M, items, norm, out, step, rank, world):
         res = dict(step=step, summary=summary(every), items=every, grad_norms=grad_norms(net, dec, M, items[0][2], norm))
         net.zero_grad(set_to_none=True)
         json.dump(res, open(f'{d}/step_{step}.json', 'w'))
-        print('eval', step, '\n' + table(res['summary']), flush=True)
+        print('eval', step, f'peak {torch.cuda.max_memory_allocated() / 2**30:.1f} GB\n' + table(res['summary']), flush=True)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--lambda-render', type=float, default=LAMBDA_RENDER)
+    ap.add_argument('--lambda-object', type=float, default=LAMBDA_OBJECT)
     ap.add_argument('--steps', type=int, default=STEPS)
     ap.add_argument('--batch', type=int, default=1)
     ap.add_argument('--overfit', type=int, default=0)
@@ -92,7 +100,7 @@ if __name__ == '__main__':
     sch = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / WARMUP))
     start = 0
     if os.path.exists(f'{A.out}/latest.pt'):
-        c = torch.load(f'{A.out}/latest.pt')
+        c = torch.load(f'{A.out}/latest.pt', map_location=f'cuda:{torch.cuda.current_device()}')
         net.load_state_dict(c['model']); opt.load_state_dict(c['opt']); sch.load_state_dict(c['sch'])
         start = c['step']
     # objects are absent from some samples, so some parameters can be unused in a step
@@ -111,7 +119,8 @@ if __name__ == '__main__':
         print(f'loaded {len(scenes)} training scenes, {len(items)} evaluation samples on rank 0: {time.time() - t_load:.0f}s, '
               f'{torch.cuda.memory_allocated() / 2**30:.1f} GB', flush=True)
     if rank == 0:
-        json.dump(dict(vars(A), world=world, lr=LR, warmup=WARMUP, params=sum(p.numel() for p in net.parameters()), pairs=len(train_pairs)),
+        json.dump(dict(vars(A), world=world, global_batch=world * A.batch, lr=LR, warmup=WARMUP, params=sum(p.numel() for p in net.parameters()), pairs=len(train_pairs),
+                       lambda_sil=LAMBDA_SIL, norm_sha256=hashlib.sha256(open(A.norm, 'rb').read()).hexdigest(), manifest=f'{S9}/results/manifest.json'),
                   open(f'{A.out}/config.json', 'w'), indent=1)
         log = open(f'{A.out}/log.jsonl', 'a')
     torch.cuda.reset_peak_memory_stats()
@@ -127,7 +136,7 @@ if __name__ == '__main__':
         t_data = time.time() - t_data
         g = torch.Generator('cuda').manual_seed(step * world + rank)
         out = forward_losses(model, dec, M, samples, norm, rng, g, render_step, drop=0.0 if A.overfit else DROP)
-        loss = out['fm'] + LAMBDA_OCC * out['occ'] + (A.lambda_render * out['render'] if render_step else 0.0)
+        loss = total_loss(out, A.lambda_object, A.lambda_render)
         assert torch.isfinite(loss), (step, out)
         opt.zero_grad(set_to_none=True)
         loss.backward()

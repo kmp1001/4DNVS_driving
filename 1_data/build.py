@@ -17,8 +17,8 @@ from dataset import *
 
 def save(obj, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    torch.save(obj, path + '.tmp')
-    os.replace(path + '.tmp', path)
+    torch.save(obj, f'{path}.{os.getpid()}_{os.uname().nodename}.tmp')          # unique: parallel jobs may race
+    os.replace(f'{path}.{os.getpid()}_{os.uname().nodename}.tmp', path)
 
 
 if __name__ == '__main__':

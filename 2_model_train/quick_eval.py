@@ -1,7 +1,10 @@
 """In-training / sanity evaluation: FULL sampling from pure noise on a few fixed samples, real-image rendering (all
 cameras, all keyframes of the chunk, 48 m domain) and structure statistics. Occupancy threshold 0.5 (monitoring value;
 the final threshold is chosen once on validation by evaluate.py).
-Methods: sampled (full conditions) | mono (current evidence) | fusion (current + retrieved history) | teacher (global).
+CONTROLLED-CONTEXT protocol: every method is rendered with the SAME fixed context of real evidence outside the domain
+(and of vehicles not generated), so differences come from the domain content only; 'context' = that context alone.
+Methods: sampled (full conditions) | mono (current evidence) | fusion (current + retrieved history) | teacher (global) |
+context.
 Pixel regions: A current-visible (evidence preservation), B history-only, C never seen by the student; static, vehicle;
 camera groups front / side / rear.
 Structure (predicted occupied static voxels): share in occupied / free / unknown teacher voxels; share of current-evidence
@@ -17,7 +20,8 @@ from evaluate import *
 THRESHOLD = 0.5
 VAL_ITEMS = ['nus_0315', 'nus_0525', 'nus_0019', 'nus_1044']      # third chunk of each (history exists)
 GROUPS_CAM = dict(front=[0], side=[1, 2, 3, 4], rear=[5])
-METHODS_Q = ['sampled', 'mono', 'fusion', 'teacher']
+METHODS_Q = ['sampled', 'mono', 'fusion', 'teacher', 'context']
+REGIONS = ['all', 'A', 'B', 'C', 'static', 'vehicle', 'A_static', 'B_static', 'C_static', 'A_vehicle', 'B_vehicle', 'C_vehicle']
 
 
 def all_targets(data, s, min_px=500):
@@ -81,6 +85,7 @@ def eval_item(model, dec, M, data, s, norm, seed, image_path=None):
                   fusion=token_scene(dec, s, fuse(s['evidence']['current'], s['evidence']['history'], s['lo'], s['shape']),
                                      {o['inst']: fuse(o['tokens']['current'], o['tokens']['history'], o['lo'], o['shape']) for o in s['objects']}),
                   teacher=token_scene(dec, s, *teacher_tokens(data.teacher)))
+    scenes['context'] = ([], {}, {'static': (torch.zeros(0, 3, dtype=torch.long, device='cuda'), torch.zeros(0, 3, device='cuda'))})
     ctx = context_gaussians(dec, s['context'])
     rows, views = [], defaultdict(list)
     mid = data.sc.chunks[s['chunk']][len(data.sc.chunks[s['chunk']]) // 2]
@@ -91,7 +96,9 @@ def eval_item(model, dec, M, data, s, norm, seed, image_path=None):
             img, depth, alpha, veh = render_method(dec, s, scenes[name][0], scenes[name][1], ctx, target)
             m = image_metrics(M, s, target, regions, img, depth, alpha, veh)
             leak = float(((veh >= 0.5) & ~near).sum() / (veh >= 0.5).sum()) if (veh >= 0.5).any() else None
-            rows.append(dict(method=name, c=target['c'], t=target['t'], regions=m, vehicle_outside_mask=leak))
+            back = target['vehicle_back']
+            rows.append(dict(method=name, c=target['c'], t=target['t'], regions=m, vehicle_outside_mask=leak,
+                             vehicle_background_leak=float(veh[back].mean()) if back.any() else None))
             if image_path and target['t'] == mid and target['c'] in SHOW_CAMS:
                 views[target['c']].append(torch.where(target['mask'][None], img, img * 0.35))
         if image_path and target['t'] == mid and target['c'] in SHOW_CAMS:
@@ -99,8 +106,14 @@ def eval_item(model, dec, M, data, s, norm, seed, image_path=None):
     if image_path and views:
         cams = [c for c in SHOW_CAMS if c in views]
         save_image(torch.stack([x for row in zip(*[views[c] for c in cams]) for x in row]), image_path + '_views.png', nrow=len(cams))
-        save_image(bev_image(s, [scenes[n][2] for n in METHODS_Q]), image_path + '_bev.png')
-    return dict(scene=s['scene'], chunk=s['chunk'], sample_seconds=seconds, rows=rows, structure=structure(cloud, s, scenes['sampled'][2], result),
+        save_image(bev_image(s, [scenes[n][2] for n in METHODS_Q if n != 'context']), image_path + '_bev.png')
+    gaussians = {n: int(sum(len(p[0]) for p in scenes[n][0]) + sum(len(g[0]) for g in scenes[n][1].values())) for n in METHODS_Q}
+    pred = torch.zeros_like(s['label'].reshape(-1), dtype=torch.bool)
+    pred[flat_key(scenes['sampled'][2]['static'][0], s['lo'], s['shape'])] = True
+    teach = s['label'].reshape(-1) == 1
+    agreement = float((pred & teach).sum() / (pred | teach).sum().clamp(min=1))
+    return dict(scene=s['scene'], chunk=s['chunk'], sample_seconds=seconds, rows=rows, structure=dict(structure(cloud, s, scenes['sampled'][2], result),
+                teacher_occupancy_iou=agreement, generated_gaussians=gaussians['sampled'], teacher_gaussians=gaussians['teacher']),
                 teacher_structure=dict(predicted_voxels=len(scenes['teacher'][2]['static'][0])),
                 geometry={n: geometry_metrics(cloud, s, scenes[n][2]) for n in METHODS_Q},
                 occupancy={n: occupancy_counts(s, scenes[n][2]) for n in METHODS_Q})
@@ -109,17 +122,20 @@ def eval_item(model, dec, M, data, s, norm, seed, image_path=None):
 def summary(items):
     """means over targets (per region and camera group) and over samples."""
     mean = lambda x: float(np.mean(x)) if len(x) else None
-    out = dict(render={}, structure={}, geometry={}, sample_seconds=mean([i['sample_seconds'] for i in items]))
+    out = dict(protocol='controlled context', render={}, structure={}, geometry={}, sample_seconds=mean([i['sample_seconds'] for i in items]))
     for name in METHODS_Q:
         rows = [r for i in items for r in i['rows'] if r['method'] == name]
         res = {}
-        for region in ['all', 'A', 'B', 'C', 'static', 'vehicle']:
+        for region in REGIONS:
             for group, cams in dict(every=list(range(6)), **GROUPS_CAM).items():
                 x = [r['regions'][region] for r in rows if region in r['regions'] and r['c'] in cams]
                 if x:
                     res[f'{region}/{group}'] = {k: mean([a[k] for a in x if k in a]) for k in ['psnr', 'ssim', 'lpips', 'coverage', 'absrel', 'iou']} | dict(targets=len(x))
+        res['vehicle_background_leak'] = mean([r['vehicle_background_leak'] for r in rows if r['vehicle_background_leak'] is not None])
         res['vehicle_outside_mask'] = mean([r['vehicle_outside_mask'] for r in rows if r['vehicle_outside_mask'] is not None])
         out['render'][name] = res
+        if name == 'context':
+            continue
         out['geometry'][name] = {k: mean([i['geometry'][name][k] for i in items if not np.isnan(i['geometry'][name][k])]) for k in ['completeness', 'accuracy']}
     for key in items[0]['structure']:
         out['structure'][key] = mean([i['structure'][key] for i in items if i['structure'][key] is not None])
@@ -132,5 +148,7 @@ def table(s):
         r = s['render'][name]
         cell = lambda k: f"{r[k]['psnr']:.2f}/{r[k]['lpips']:.3f}" if k in r else '-'
         lines.append(name + ' | ' + ' | '.join(cell(k) for k in ['all/every', 'A/every', 'B/every', 'C/side', 'C/rear', 'vehicle/every']))
+    lines.append('vehicle IoU / background leak: ' + ', '.join(
+        f"{n} {s['render'][n].get('vehicle/every', {}).get('iou') or float('nan'):.3f} / {s['render'][n]['vehicle_background_leak'] or 0:.3f}" for n in METHODS_Q))
     lines.append('structure ' + json.dumps({k: round(v, 3) if v is not None else None for k, v in s['structure'].items()}))
     return '\n'.join(lines)

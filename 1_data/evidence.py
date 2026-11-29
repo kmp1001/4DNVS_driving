@@ -175,7 +175,7 @@ def retrieve(tokens, k, lo, shape, votes):
 
 # feature layout of the condition grids
 CUR_C = K_PCA + 3 + 1 + 3 + 4                      # code, offset, presence, state(surface/free/unknown), conf, dist, count, free share
-HIS_C = CUR_C + 1                                  # + age (s / 10)
+HIS_C = CUR_C + 2                                  # + age (s / 10), retrieval support (views / 8)
 
 
 def evidence_grid(tok, centres_votes, n_views, lo, shape, norm, now=None):
@@ -202,6 +202,7 @@ def evidence_grid(tok, centres_votes, n_views, lo, shape, norm, now=None):
         grid[j, K_PCA + 9] = torch.log1p(t['count']) / 8
         if now is not None:
             grid[j, CUR_C] = (now - t['time']) / 10
+            grid[j, CUR_C + 1] = t['support'].float() / 8          # current-view support minus eligible see-through
     is_free = ~present & (free >= 1) & (free > surface)
     grid[:, K_PCA + 4] = present.float()
     grid[:, K_PCA + 5] = is_free.float()

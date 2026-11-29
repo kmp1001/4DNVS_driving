@@ -18,6 +18,7 @@ from s3t2_dyn import vehicle_mask                      # projected box (nearer w
 from nus_boxes import box_at, quat_R
 sys.path.append(f'{B_}/objenc/scripts')
 from objenc import ObjectModel, load_object_model, view_pack
+from common import supervision_masks                 # reliable foreground / background of a vehicle in a view (objdec)
 from types import SimpleNamespace
 
 S9 = f'{B_}/stage9'

@@ -180,10 +180,11 @@ def static_labels(teacher, lo, shape):
     flo, fshape = teacher['free_lo'].cuda(), teacher['free_shape'].cuda()
     r = centres - flo
     inside = ((r >= 0) & (r < fshape)).all(1)
-    free = teacher['free_gpu']
+    bits = teacher['free_bits']                        # packed (np.packbits, big endian): one bit per voxel on the GPU
     label = torch.full((N,), -1, dtype=torch.int8, device='cuda')
-    j = (r[:, 0] * fshape[1] + r[:, 1]) * fshape[2] + r[:, 2]
-    label[inside] = torch.where(free[j[inside]], 0, -1).to(torch.int8)
+    j = ((r[:, 0] * fshape[1] + r[:, 1]) * fshape[2] + r[:, 2])[inside]
+    free = ((bits[j >> 3] >> (7 - (j & 7)).to(torch.uint8)) & 1).bool()
+    label[inside] = torch.where(free, 0, -1).to(torch.int8)
     return fill_tokens(label, teacher['static'], lo, shape)
 
 
@@ -215,6 +216,5 @@ def load_teacher(scene, scope='global'):
     t, o = torch.load(static), torch.load(objects)
     assert o['repr'] == OBJ_TAG and o['chunks'] == t['chunks'], 'vehicle teacher of another representation'
     t.update(objects=o['objects'], object_stats=o['object_stats'])
-    n = int(t['free_shape'].prod())
-    t['free_gpu'] = torch.from_numpy(np.unpackbits(t['free'].numpy(), count=n).astype(bool)).cuda()
+    t['free_bits'] = t['free'].cuda()
     return t

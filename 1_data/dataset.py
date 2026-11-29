@@ -129,8 +129,8 @@ def static_evidence(data, k, lo, shape, norm):
     cur_views, past_views = data.obs([k]), data.obs([j for j in data.chunks if j < k])
     current, history, stats = retrieve(data.static, k, lo, shape, lambda a, d: visibility_votes(a, cur_views, veto_max=d))
     centres = grid_centres(lo, shape)
-    cur = evidence_grid(current, centre_votes(centres, cur_views), len(cur_views), lo, shape, norm)
-    his = evidence_grid(history, centre_votes(centres, past_views), len(past_views), lo, shape, norm, now=data.mid_time(k))
+    cur = evidence_grid(current, centre_votes(centres, cur_views), len(cur_views), lo, shape, norm['static'])
+    his = evidence_grid(history, centre_votes(centres, past_views), len(past_views), lo, shape, norm['static'], now=data.mid_time(k))
     return cur, his, dict(current=current, history=history, stats=stats)
 
 
@@ -212,8 +212,8 @@ def object_sample(data, k, i, norm, ego):
         tok = {n: x[:0] for n, x in data.static.items()}
     current, history, stats = retrieve(tok, k, lo, shape, lambda a, d: object_votes(a, posed_cur, veto_max=d))
     centres = grid_centres(lo, shape)
-    cur = evidence_grid(current, object_votes(centres, posed_cur, half=VOX / 2), len(posed_cur), lo, shape, norm)
-    his = evidence_grid(history, object_votes(centres, posed_past, half=VOX / 2), len(posed_past), lo, shape, norm, now=data.mid_time(k))
+    cur = evidence_grid(current, object_votes(centres, posed_cur, half=VOX / 2), len(posed_cur), lo, shape, norm['object'])
+    his = evidence_grid(history, object_votes(centres, posed_past, half=VOX / 2), len(posed_past), lo, shape, norm['object'], now=data.mid_time(k))
     half = torch.tensor(size, device='cuda').float() / 2
     raw = torch.ceil((half + OBJ_MARGIN) / VOX).long() - lo.cuda()            # voxels before padding to an even size
     rel = torch.stack(torch.meshgrid(*[torch.arange(int(n), device='cuda') for n in shape], indexing='ij'), -1)
@@ -269,13 +269,15 @@ def render_target(data, k, t, c, lo, shape, objects):
     X = unproject_pixels(vv, uu, D[vv, uu], view['w2c'], view['K'])
     static = torch.zeros(H_, W_, dtype=torch.bool, device='cuda')
     static[vv, uu] = inside_domain(X, lo, shape)
-    vehicle, fit = torch.zeros_like(static), torch.zeros_like(static)
+    vehicle, fit, back = torch.zeros_like(static), torch.zeros_like(static), torch.zeros_like(static)
     for i in objects:
         if i in masks:
             vehicle |= masks[i]
             fit |= ~(F.max_pool2d((~masks[i])[None, None].float(), 3, 1, 1)[0, 0] > 0.5)
+            back |= supervision_masks(data.sc, i, t, c, masks[i])[1]
+    back &= ~(F.max_pool2d(every[None, None].float(), 5, 1, 2)[0, 0] > 0.5)         # never within 2 px of any tracked vehicle
     poses = {i: box_scene(data.sc, i, t, c) for i in set(objects) | set(data.objects)}
-    return dict(view, mask=static | vehicle, loss_mask=static | fit, static_mask=static, vehicle_mask=vehicle,
+    return dict(view, mask=static | vehicle, loss_mask=static | fit, static_mask=static, vehicle_mask=vehicle, vehicle_fit=fit, vehicle_back=back,
                 vehicles={i: masks[i] for i in objects if i in masks}, poses=poses, mv_depth=D)
 
 
@@ -371,4 +373,15 @@ def compute_norm(scenes, path=NORM):
 
 
 def load_norm(path=NORM):
-    return {n: (v.cuda() if torch.is_tensor(v) else v) for n, v in torch.load(path).items()}
+    """normalisation statistics of the final training teacher, SEPARATE for the static and the vehicle branch (the vehicle
+    codes are distributed differently): -> {'static' / 'object': {y_mean, y_std, code_mean, code_std}}. Checked: right
+    representation, exactly the training scenes, finite non-zero std."""
+    n = torch.load(path)
+    assert n['repr'] == OBJ_TAG, 'statistics of another vehicle representation'
+    assert sorted(n['scenes']) == scene_names('train'), 'statistics must come from exactly the training scenes'
+    out = {}
+    for branch in ['static', 'object']:
+        mean, std = n['branches'][branch]['mean'], n['branches'][branch]['std']
+        assert torch.isfinite(mean).all() and torch.isfinite(std).all() and (std > 0).all(), branch
+        out[branch] = dict(y_mean=mean.cuda(), y_std=std.cuda(), code_mean=mean[3:].cuda(), code_std=std[3:].cuda())
+    return out

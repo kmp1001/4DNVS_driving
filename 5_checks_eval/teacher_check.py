@@ -106,7 +106,7 @@ def main(scenes, norm_path):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('scenes', nargs='+')
-    ap.add_argument('--norm', default=f'{CACHE}/norm_dev.pt')
+    ap.add_argument('--norm', default=NORM)
     A = ap.parse_args()
     assert all(SPLIT_OF[s] in ('train', 'val') for s in A.scenes)
     main(A.scenes, A.norm)

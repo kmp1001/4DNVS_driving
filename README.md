@@ -4,9 +4,9 @@ Code only: no data, weights or caches. The files are copies from the working tre
 other through the original directory layout (path constants at the top of the scripts), so this layout is not runnable as is.
 The DGGT source and the nuScenes data are not included.
 
-**Status**: data caches and the frozen vehicle representation are built; the latest flow-matching / training changes are
-under pre-training checks. `00_IMPLEMENTATION_STAGE9.md` still describes the earlier version (changed since: distance-aware
-teacher, unknown / padding handling, t = 0 samples, 48 x 48 x 4 m domain, vehicle Object Encoder, multi-GPU training).
+**Status** (2026-11-29): the single full-condition model is training (2 GPUs, 10k steps). Per-branch losses and
+normalisation, silhouette loss and the distance-aware teacher are in; `00_IMPLEMENTATION_STAGE9.md` describes this version
+and lists the pre-training check results, including what did not pass.
 
 | folder | content |
 |---|---|

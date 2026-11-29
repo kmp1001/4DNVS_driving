@@ -9,9 +9,14 @@ Noisy state of a training sample (one t shared by static and vehicles, independe
 Teacher labels only choose the targets and the losses; they are never a model input.
 t: 10 % of the samples t = 0 (occupancy from the conditions alone), the other 90 % U(0, 1); render steps (1 in 4) use
 U(0.5, 1) and the other steps are re-weighted so the overall mixture is exactly that.
-Losses: L = L_FM + 1.0 L_occ + 1.0 L_render
+Losses: L = L_static + lambda_object L_object + lambda_render L_render + 0.1 L_sil,  L_branch = L_FM + 1.0 L_occ
+computed separately over the static voxels and over the vehicle voxels (a branch without any supervised voxel is left
+out); lambda_object = lambda_render = 1.0.
   L_FM   0.5 (sum over occupied of w e / N_occupied + mean over free of e), e = per-voxel mean squared velocity error
   L_occ  0.5 (the same class balance and weights with the BCE)
+  L_sil  (render steps) 0.5 (mean_fg (1 - V) + mean_bg V), V = accumulated opacity of the generated vehicles in the JOINT
+         rendering (occlusion by static, context and other vehicles included); fg = eroded instance masks, bg = reliable
+         background around the vehicles (objdec supervision masks); other pixels ignored
   L_render (render steps) per target view: L1 + 0.05 LPIPS on the domain's static pixels and the vehicles' instance
   masks + 0.1 relative LiDAR depth on the static pixels only.
   decode: y1_hat = y_t + (1-t) v -> offset clamped to +-0.5 voxel, z = mu + V code -> frozen G0 head (static) / Object
@@ -21,6 +26,7 @@ import copy
 from dataset import *
 from dit import HierarchicalDiT
 from s3_common import mat_to_quat, quat_mul
+from gsplat import rasterization
 
 Y_C = K_PCA + 3
 STATIC_COND = CUR_C + HIS_C + MAP_C + PRESENCE_C + 2          # + (history available, map available)
@@ -29,6 +35,7 @@ DROP = 0.2                                                    # history and HD m
 RENDER_EVERY = 4
 LAMBDA_OCC = 1.0
 LAMBDA_RENDER = 1.0
+LAMBDA_OBJECT, LAMBDA_SIL = 1.0, 0.1
 
 
 def build_model(use_checkpoint=False):
@@ -139,32 +146,50 @@ def compose(static_parts, object_parts, target):
     return merge(parts)
 
 
-def render_terms(M, g, target):
-    img, depth, alpha = render(g, target['w2c'][None], target['K'][None], H_, W_)
-    img, depth = img[0], depth[0]
+def render_terms(M, g, flag, target):
+    """-> (image loss, silhouette loss or None) of one target; g = joint Gaussians, flag [N] = 1 for generated vehicles.
+    One rasterisation with the flag as a fourth channel: it is composited with the same occlusion as the colour."""
+    r = rasterization(means=g[0], quats=g[4], scales=g[3], opacities=g[2], colors=torch.cat([g[1], flag[:, None]], 1),
+                      viewmats=target['w2c'][None], Ks=target['K'][None], width=W_, height=H_, render_mode='RGB+ED')[0][0]
+    img, share, depth = r[..., :3].permute(2, 0, 1), r[..., 3], r[..., 4]
     m, gt, lidar = target['loss_mask'], target['image'], target['lidar']
     l1 = (img - gt).abs().mean(0)[m].mean()
     comp = torch.where(m[None], img, gt)
     lp = M.lp_map(comp[None] * 2 - 1, gt[None] * 2 - 1)[0, 0][m].mean()
     dm = target['static_mask'] & (lidar > 0) & (lidar < 80)
     dep = ((depth[dm] - lidar[dm]).abs() / lidar[dm]).mean() if dm.any() else depth.sum() * 0
-    return l1 + 0.05 * lp + 0.1 * dep
+    fg, bg = target['vehicle_fit'], target['vehicle_back']
+    parts = ([(1 - share)[fg].mean()] if fg.any() else []) + ([share[bg].mean()] if bg.any() else [])
+    return l1 + 0.05 * lp + 0.1 * dep, torch.stack(parts).sum() * 0.5 if parts else None
 
 
 def render_loss(M, dec, s, y_static, occ_static, objects, norm, ckpt=True):
-    """s: assembled sample with targets; y_static [X,Y,Z,19] clean estimate, occ logits; objects: [(y, logits)]."""
+    """s: assembled sample with targets; y_static [X,Y,Z,19] clean estimate, occ logits; objects: [(y, logits)].
+    -> (image loss, silhouette loss) averaged over the targets (silhouette: those with vehicle pixels)."""
+    zero = y_static.sum() * 0
     if not s['targets']:
-        return y_static.sum() * 0
+        return zero, zero
     centres = grid_centres(s['lo'], s['shape'])
-    static = predicted_gaussians(dec, dec.static, y_static.reshape(-1, Y_C), centres, norm, torch.sigmoid(occ_static.reshape(-1)), ckpt)
+    static = predicted_gaussians(dec, dec.static, y_static.reshape(-1, Y_C), centres, norm['static'], torch.sigmoid(occ_static.reshape(-1)), ckpt)
     obj = {}
     for o, (y, occ) in zip(s['objects'], objects):
         keep = o['valid'].reshape(-1)
-        obj[o['inst']] = predicted_gaussians(dec, dec.object, y.reshape(-1, Y_C)[keep], grid_centres(o['lo'], o['shape'])[keep], norm,
+        obj[o['inst']] = predicted_gaussians(dec, dec.object, y.reshape(-1, Y_C)[keep], grid_centres(o['lo'], o['shape'])[keep], norm['object'],
                                              torch.sigmoid(occ.reshape(-1)[keep]), ckpt)
     ctx_static, ctx_obj = context_gaussians(dec, s['context'])
-    terms = [render_terms(M, compose([static] + ctx_static, {**ctx_obj, **obj}, t), t) for t in s['targets']]
-    return torch.stack(terms).mean()
+    image, sil = [], []
+    for t in s['targets']:
+        parts, flags = [static] + ctx_static, []
+        flags += [p[0].new_zeros(len(p[0])) for p in parts]
+        for i, g in {**ctx_obj, **obj}.items():
+            if t['poses'].get(i) is not None:
+                parts.append(place(g, *t['poses'][i]))
+                flags.append(g[0].new_full((len(g[0]),), float(i in obj)))
+        a, b = render_terms(M, merge(parts), torch.cat(flags), t)
+        image.append(a)
+        if b is not None:
+            sil.append(b)
+    return torch.stack(image).mean(), torch.stack(sil).mean() if sil else zero
 
 
 # ------------------------------------------------------------------------------------------------- training step
@@ -177,47 +202,63 @@ def class_losses(labels, weight, error, logits):
 
 
 def forward_losses(model, dec, M, samples, norm, rng, generator, render_step, drop=DROP, t_fixed=None, keep_outputs=False):
-    """one training forward over a list of assembled samples -> dict of loss terms (tensors) and statistics; the static
-    and vehicle branch losses are reported separately (the training loss pools their voxels)."""
+    """one training forward over a list of assembled samples -> loss terms (static and vehicle branches separate) and
+    statistics; total_loss() combines them."""
     batch = [conditions(s, rng.random() >= drop, rng.random() >= drop) for s in samples]
     t = torch.tensor([sample_t(render_step, rng) if t_fixed is None else t_fixed for _ in samples], dtype=torch.float32, device='cuda')
     y_static, v_static, y_objects, v_objects = [], [], [], []
     for b, s in enumerate(samples):
-        yt, v = noisy_state(s['label'], s['y'], t[b], norm, generator)
+        yt, v = noisy_state(s['label'], s['y'], t[b], norm['static'], generator)
         y_static.append(yt); v_static.append(v)
-        pairs_ = [noisy_state(o['label'], o['y'], t[b], norm, generator) for o in s['objects']]
+        pairs_ = [noisy_state(o['label'], o['y'], t[b], norm['object'], generator) for o in s['objects']]
         y_objects.append([p[0] for p in pairs_]); v_objects.append([p[1] for p in pairs_])
     y_static = torch.stack(y_static)
     with autocast():
         occ, vel, obj = model(batch, y_static, y_objects, t)
-    flat = lambda static, objects: torch.cat([x.reshape(-1) for x in static] + [x.reshape(-1) for x in objects])
-    labels = flat([s['label'] for s in samples], [o['label'] for s in samples for o in s['objects']])
-    weight = flat([s['weight'] for s in samples], [o['weight'] for s in samples for o in s['objects']])
-    logits = flat([occ], [o[0] for res in obj for o in res])
-    error = flat([(vel - torch.stack(v_static)).pow(2).mean(-1)], [(o[1] - v).pow(2).mean(-1) for res, vs in zip(obj, v_objects) for o, v in zip(res, vs)])
-    n_static = sum(s['label'].numel() for s in samples)
-    fm, oc = class_losses(labels, weight, error, logits)
-    out = dict(fm=fm, occ=oc)
-    with torch.no_grad():
+    flat = lambda xs: torch.cat([x.reshape(-1) for x in xs])
+    branches = dict(static=([s['label'] for s in samples], [s['weight'] for s in samples], [(vel - torch.stack(v_static)).pow(2).mean(-1)], [occ]),
+                    object=([o['label'] for s in samples for o in s['objects']], [o['weight'] for s in samples for o in s['objects']],
+                            [(o[1] - v).pow(2).mean(-1) for res, vs in zip(obj, v_objects) for o, v in zip(res, vs)], [o[0] for res in obj for o in res]))
+    # 'zero' keeps the loss differentiable when a sample has no supervised voxel at all (e.g. a domain the teacher never labelled)
+    out, stats = dict(zero=(occ.sum() + vel.sum()) * 0), dict(t=float(t.mean()))
+    for name, (labels, weight, error, logits) in branches.items():
+        if not labels:
+            continue
+        labels, weight, error, logits = flat(labels), flat(weight), flat(error), flat(logits)
         is_occ, is_free = labels == 1, labels == 0
-        stats = dict(t=float(t.mean()), occupied=int(is_occ.sum()), free=int(is_free.sum()), voxels=int((labels != PADDING).sum()),
-                     low_confidence=int((is_occ & (weight < 1)).sum()), fm_occupied=float(error[is_occ].mean()), fm_free=float(error[is_free].mean()),
-                     occ_recall=float((logits[is_occ] > 0).float().mean()), free_recall=float((logits[is_free] <= 0).float().mean()))
-        for name, part in [('static', slice(0, n_static)), ('object', slice(n_static, None))]:
-            if len(labels[part]):
-                a, b = class_losses(labels[part], weight[part], error[part], logits[part])
-                stats[f'fm_{name}'], stats[f'occ_{name}'] = float(a), float(b)
-        out['stats'] = stats
+        if not (is_occ.any() or is_free.any()):
+            continue
+        out[f'fm_{name}'], out[f'occ_{name}'] = class_losses(labels, weight, error, logits)
+        with torch.no_grad():
+            stats.update({f'{name}_occupied': int(is_occ.sum()), f'{name}_free': int(is_free.sum()), f'{name}_low_confidence': int((is_occ & (weight < 1)).sum()),
+                          f'{name}_unknown': int((labels == -1).sum())})
+            if is_occ.any():
+                stats.update({f'{name}_occ_recall': float((logits[is_occ] > 0).float().mean()), f'{name}_fm_occupied': float(error[is_occ].mean())})
+            if is_free.any():
+                stats.update({f'{name}_free_recall': float((logits[is_free] <= 0).float().mean()), f'{name}_fm_free': float(error[is_free].mean())})
+    out['stats'] = stats
     if render_step:
         terms = []
         for b, s in enumerate(samples):
             clean = y_static[b] + (1 - t[b]) * vel[b]
             objects = [(y + (1 - t[b]) * o[1], o[0]) for y, o in zip(y_objects[b], obj[b])]
             terms.append(render_loss(M, dec, s, clean, occ[b], objects, norm))
-        out['render'] = torch.stack(terms).mean()
+        out['render'] = torch.stack([a for a, _ in terms]).mean()
+        out['sil'] = torch.stack([b for _, b in terms]).mean()
     if keep_outputs:
         out['outputs'] = dict(static=(occ, vel), objects=[o for res in obj for o in res])
     return out
+
+
+def total_loss(out, lambda_object=LAMBDA_OBJECT, lambda_render=LAMBDA_RENDER):
+    loss = out['zero']
+    if 'fm_static' in out:
+        loss = loss + out['fm_static'] + LAMBDA_OCC * out['occ_static']
+    if 'fm_object' in out:
+        loss = loss + lambda_object * (out['fm_object'] + LAMBDA_OCC * out['occ_object'])
+    if 'render' in out:
+        loss = loss + lambda_render * out['render'] + LAMBDA_SIL * out['sil']
+    return loss
 
 
 # ------------------------------------------------------------------------------------------------- sampling
@@ -260,7 +301,7 @@ def sample(model, samples, norm, seed, steps=50, use_history=True, use_map=True,
 def preserve_evidence(s, result, norm, min_views=3):
     """optional conservative preservation (inference): current tokens seen consistently by >= min_views views and never
     contradicted replace the generated variables of their voxel and are occupied."""
-    def apply(tok, lo, shape, y, occ):
+    def apply(tok, lo, shape, y, occ, norm):
         keep = (tok['ncons'] >= min_views) & (tok['nviol'] == 0) & in_grid(tok['idx'].long(), lo, shape)
         j = flat_key(tok['idx'][keep], lo, shape)
         flat_y, flat_o = y.reshape(-1, Y_C).clone(), occ.reshape(-1).clone()
@@ -269,21 +310,21 @@ def preserve_evidence(s, result, norm, min_views=3):
         flat_o[j] = 20.0
         return flat_y.reshape(y.shape), flat_o.reshape(occ.shape)
 
-    result['y'], result['occ'] = apply(s['evidence']['current'], s['lo'], s['shape'], result['y'], result['occ'])
-    result['objects'] = [apply(o['tokens']['current'], o['lo'], o['shape'], y, occ) for o, (y, occ) in zip(s['objects'], result['objects'])]
+    result['y'], result['occ'] = apply(s['evidence']['current'], s['lo'], s['shape'], result['y'], result['occ'], norm['static'])
+    result['objects'] = [apply(o['tokens']['current'], o['lo'], o['shape'], y, occ, norm['object']) for o, (y, occ) in zip(s['objects'], result['objects'])]
     return result
 
 
 def support_gaussians(dec, s, result, norm, threshold):
     """completed scene of one sample: voxels with sigmoid(occupancy) >= threshold (vehicles: non-padding), decoded with
     the same opacity gating as in training. -> (static parts, {instance: object-frame gaussians})."""
-    def one(head, y, occ, lo, shape, valid=None):
+    def one(head, y, occ, lo, shape, norm, valid=None):
         p = torch.sigmoid(occ.reshape(-1))
         keep = p >= threshold
         if valid is not None:
             keep &= valid.reshape(-1)
         return predicted_gaussians(dec, head, y.reshape(-1, Y_C)[keep], grid_centres(lo, shape)[keep], norm, p[keep]) if keep.any() else None
 
-    static = one(dec.static, result['y'], result['occ'], s['lo'], s['shape'])
-    objects = {o['inst']: one(dec.object, y, occ, o['lo'], o['shape'], o['valid']) for o, (y, occ) in zip(s['objects'], result['objects'])}
+    static = one(dec.static, result['y'], result['occ'], s['lo'], s['shape'], norm['static'])
+    objects = {o['inst']: one(dec.object, y, occ, o['lo'], o['shape'], norm['object'], o['valid']) for o, (y, occ) in zip(s['objects'], result['objects'])}
     return [static] if static else [], {i: g for i, g in objects.items() if g}
