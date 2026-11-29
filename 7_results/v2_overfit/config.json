@@ -1,0 +1,27 @@
+{
+ "out": "/fs/gamma-projects/FFD3D/dggt_scene_20261127/stage9/results/v2_overfit",
+ "lambda_render": 1.0,
+ "lambda_object": 1.0,
+ "steps": 3000,
+ "batch": 1,
+ "overfit": 4,
+ "norm": "/fs/gamma-projects/FFD3D/dggt_scene_20261127/stage9/cache/norm_oe1.pt",
+ "init": "/fs/gamma-projects/FFD3D/dggt_scene_20261127/stage9/results/train/model_1000.pt",
+ "scenes": [
+  "nus_0062",
+  "nus_0420",
+  "nus_0120",
+  "nus_0804"
+ ],
+ "checkpoint_blocks": false,
+ "eval_every": 1000,
+ "world": 2,
+ "global_batch": 2,
+ "lr": 0.0001,
+ "warmup": 500,
+ "params": 20724128,
+ "pairs": 18,
+ "lambda_sil": 0.1,
+ "norm_sha256": "5849aa400936656bb1354903a68bf7d67a7a9daca786dac5d0422cab2ed3fad6",
+ "manifest": "/fs/gamma-projects/FFD3D/dggt_scene_20261127/stage9/results/manifest.json"
+}

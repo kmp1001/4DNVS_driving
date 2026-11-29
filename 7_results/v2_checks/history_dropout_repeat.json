@@ -1,0 +1,21 @@
+{
+ "scene": "nus_0420",
+ "chunk": 2,
+ "ego_equal": true,
+ "default_same_input_twice": {
+  "y": 0.6811767816543579,
+  "occ": 11.0625
+ },
+ "default_dropped_vs_no_past": {
+  "y": 0.8882812261581421,
+  "occ": 14.31640625
+ },
+ "deterministic_same_input_twice": {
+  "y": 0.0,
+  "occ": 0.0
+ },
+ "deterministic_dropped_vs_no_past": {
+  "y": 0.0,
+  "occ": 0.0
+ }
+}

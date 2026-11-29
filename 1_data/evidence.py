@@ -210,6 +210,21 @@ def evidence_grid(tok, centres_votes, n_views, lo, shape, norm, now=None):
     return grid.reshape(*shape.tolist(), C)
 
 
+FREE_VIEWS = dict(static=3, object=5)              # views that must see through the voxel centre (none may see a surface)
+FREE_HALF = dict(static=VOX / 2, object=VOX)       # extra depth margin on top of tau(D); vehicles more conservative
+
+
+@torch.no_grad()
+def reliable_free(centres, views, branch):
+    """V2 conservative student free space of voxel centres from observed student views only (inference information).
+    views: static -> (w2c, K, depth, valid) tuples; object -> posed views [(view, R, centre)]."""
+    if branch == 'static':
+        surface, front = visibility_votes(centres, views, half=FREE_HALF[branch])
+    else:
+        surface, front = object_votes(centres, views, half=FREE_HALF[branch])
+    return (front >= FREE_VIEWS[branch]) & (surface == 0)
+
+
 def grid_centres(lo, shape):
     g = torch.meshgrid(*[torch.arange(int(a), int(a + n), device='cuda') for a, n in zip(lo, shape)], indexing='ij')
     return (torch.stack(g, -1).reshape(-1, 3).float() + 0.5) * VOX

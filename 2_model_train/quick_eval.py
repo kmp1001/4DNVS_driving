@@ -27,7 +27,10 @@ REGIONS = ['all', 'A', 'B', 'C', 'static', 'vehicle', 'A_static', 'B_static', 'C
 def all_targets(data, s, min_px=500):
     k, ids = s['chunk'], [o['inst'] for o in s['objects']]
     targets = [render_target(data, k, t, c, s['lo'], s['shape'], ids) for t in data.sc.chunks[k] for c in range(6)]
-    return dict(s, targets=[t for t in targets if int(t['mask'].sum()) >= min_px], context=context_tokens(data, k, s['lo'], s['shape'], ids))
+    targets = [t for t in targets if int(t['mask'].sum()) >= min_px]
+    for t in targets:
+        t['regions'] = region_masks(data, k, s, t)
+    return dict(s, targets=targets, context=context_tokens(data, k, s['lo'], s['shape'], ids))
 
 
 def val_item(data, norm):
@@ -51,6 +54,19 @@ def structure(cloud, s, sup, result):
     support = (current | history | (label == 1)).reshape(shape).cpu().numpy()
     anchored = np.zeros(n + 1, bool)
     anchored[np.unique(comp[support & grid])] = True
+    # V2: the generated part alone (predicted occupied outside the kept real evidence)
+    state = s['fix'][result['use_history']]
+    keep, free = state['keep'].reshape(-1), state['free'].reshape(-1)
+    gen = pred & ~keep
+    out.update(keep_voxels=int(keep.sum()), generated_voxels=int(gen.sum()), generated_teacher_recall=share((label == 1) & ~keep),
+               generated_in_teacher_free=float((gen & (label == 0)).sum() / gen.sum().clamp(min=1)),
+               generated_in_student_free=float((gen & free).sum() / gen.sum().clamp(min=1)))
+    vg = []
+    for o, (_, occ) in zip(s['objects'], result['objects']):
+        outside_keep = ~o['fix'][result['use_history']]['keep'].reshape(-1)
+        vg.append(((torch.sigmoid(occ.reshape(-1)) >= THRESHOLD) & o['valid'].reshape(-1) & outside_keep, (o['label'].reshape(-1) == 1) & outside_keep))
+    out['vehicle_generated_voxels'] = sum(int(g.sum()) for g, _ in vg)
+    out['vehicle_generated_teacher_recall'] = sum(int((g & t).sum()) for g, t in vg) / max(sum(int(t.sum()) for _, t in vg), 1)
     out['floating_share'] = float((~anchored[comp[grid]]).mean()) if grid.any() else None
     lo, hi = s['lo'].numpy() * VOX, (s['lo'] + s['shape']).numpy() * VOX
     ref = cloud[((cloud >= lo - 1) & (cloud < hi + 1)).all(1)]
@@ -90,7 +106,7 @@ def eval_item(model, dec, M, data, s, norm, seed, image_path=None):
     rows, views = [], defaultdict(list)
     mid = data.sc.chunks[s['chunk']][len(data.sc.chunks[s['chunk']]) // 2]
     for target in s['targets']:
-        regions = region_masks(data, s['chunk'], s, target)
+        regions = target['regions']
         near = F.max_pool2d(target['vehicle_mask'][None, None].float(), 7, 1, 3)[0, 0] > 0.5
         for name in METHODS_Q:
             img, depth, alpha, veh = render_method(dec, s, scenes[name][0], scenes[name][1], ctx, target)
@@ -112,7 +128,15 @@ def eval_item(model, dec, M, data, s, norm, seed, image_path=None):
     pred[flat_key(scenes['sampled'][2]['static'][0], s['lo'], s['shape'])] = True
     teach = s['label'].reshape(-1) == 1
     agreement = float((pred & teach).sum() / (pred | teach).sum().clamp(min=1))
-    return dict(scene=s['scene'], chunk=s['chunk'], sample_seconds=seconds, rows=rows, structure=dict(structure(cloud, s, scenes['sampled'][2], result),
+    count = lambda n, static: int(sum(len(g[0]) for g in scenes[n][1].values()) + (sum(len(p[0]) for p in scenes[n][0]) if static else 0))
+    unsupported = {}
+    lo, hi = s['lo'].numpy() * VOX, (s['lo'] + s['shape']).numpy() * VOX
+    ref = cloud[((cloud >= lo - 1) & (cloud < hi + 1)).all(1)]
+    for n in METHODS_Q:
+        X = scenes[n][2]['static'][1].cpu().numpy()
+        unsupported[n] = float((cKDTree(ref).query(X, distance_upper_bound=1.0, workers=-1)[0] > 1.0).mean()) if len(X) and len(ref) else None
+    return dict(scene=s['scene'], chunk=s['chunk'], sample_seconds=seconds, rows=rows, unsupported=unsupported,
+                method_gaussians={n: count(n, True) for n in METHODS_Q}, method_vehicle_gaussians={n: count(n, False) for n in METHODS_Q}, structure=dict(structure(cloud, s, scenes['sampled'][2], result),
                 teacher_occupancy_iou=agreement, generated_gaussians=gaussians['sampled'], teacher_gaussians=gaussians['teacher']),
                 teacher_structure=dict(predicted_voxels=len(scenes['teacher'][2]['static'][0])),
                 geometry={n: geometry_metrics(cloud, s, scenes[n][2]) for n in METHODS_Q},

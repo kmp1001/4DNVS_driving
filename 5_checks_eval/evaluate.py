@@ -63,62 +63,17 @@ def token_scene(dec, s, static, objects):
     return parts, obj, sup
 
 
-def fuse(current, history, lo, shape):
-    """current tokens + history tokens inside the grid whose voxel has no current token."""
-    h = {n: x[in_grid(history['idx'].long(), lo, shape)] for n, x in history.items() if n in current}
-    if len(h['idx']) and len(current['idx']):
-        free = ~torch.isin(flat_key(h['idx'], lo, shape), flat_key(current['idx'], lo, shape))
-        h = {n: x[free] for n, x in h.items()}
-    return {n: torch.cat([current[n], h[n]]) for n in h}
-
-
 def teacher_tokens(t):
     gpu = lambda d: {n: d[n].cuda() for n in ('idx', 'code', 'anchor')}
     return gpu(t['static']), {i: gpu(o) for i, o in t['objects'].items()}
 
 
 def diffusion_scene(dec, s, result, norm, threshold):
-    parts, obj = support_gaussians(dec, s, result, norm, threshold)
-    sup = {}
-    for key, lo, shape, y, occ, valid in [('static', s['lo'], s['shape'], result['y'], result['occ'], None)] + \
-            [(o['inst'], o['lo'], o['shape'], y, occ, o['valid']) for o, (y, occ) in zip(s['objects'], result['objects'])]:
-        keep = torch.sigmoid(occ.reshape(-1)) >= threshold
-        if valid is not None:
-            keep &= valid.reshape(-1)
-        centres = grid_centres(lo, shape)
-        sup[key] = (torch.floor(centres[keep] / VOX).long(), predicted_tokens(y.reshape(-1, Y_C)[keep], centres[keep], norm['static' if key == 'static' else 'object'])[1])
-    return parts, obj, sup
+    """V2: exactly the training rule (flow.grid_gaussians): kept real evidence + generated voxels above the threshold."""
+    return completed_scene(dec, s, result, norm, threshold)
 
 
 # ------------------------------------------------------------------------------------------------- metrics
-def region_masks(data, k, s, target):
-    D, w2c, K = target['mv_depth'], target['w2c'], target['K']
-    cur = data.views[k]
-    past = [v for j in data.chunks if j < k for v in data.views[j]]
-    seen_cur = torch.zeros(H_, W_, dtype=torch.bool, device='cuda')
-    seen_past = torch.zeros_like(seen_cur)
-    tup = lambda vs: [(v['w2c'], v['K'], v['depth'], v['valid']) for v in vs]
-    vv, uu = target['static_mask'].nonzero(as_tuple=True)
-    X = unproject_pixels(vv, uu, D[vv, uu], w2c, K)
-    seen_cur[vv, uu] = visibility_votes(X, tup(cur))[0] >= 1
-    seen_past[vv, uu] = visibility_votes(X, tup(past))[0] >= 1
-    for o in s['objects']:
-        i = o['inst']
-        if i not in target['vehicles']:
-            continue
-        vv, uu = target['vehicles'][i].nonzero(as_tuple=True)
-        R, c = target['poses'][i]
-        p = (unproject_pixels(vv, uu, D[vv, uu], w2c, K) - c) @ R
-        seen_cur[vv, uu] = object_votes(p, object_posed_views(data, i, cur))[0] >= 1
-        seen_past[vv, uu] = object_votes(p, object_posed_views(data, i, past))[0] >= 1
-    m = target['mask']
-    out = dict(all=m, static=target['static_mask'], vehicle=target['vehicle_mask'], A=m & seen_cur, B=m & ~seen_cur & seen_past,
-               C=m & ~seen_cur & ~seen_past)
-    for r in 'ABC':
-        out[f'{r}_static'], out[f'{r}_vehicle'] = out[r] & target['static_mask'], out[r] & target['vehicle_mask']
-    return out
-
-
 @torch.no_grad()
 def render_method(dec, s, parts, objects, ctx, target):
     """-> image [3,H,W] clamped, expected depth, alpha, accumulated opacity of the generated vehicles."""
@@ -220,10 +175,8 @@ def bev_image(s, sups):
     return F.interpolate(img.flip(1, 2)[None], scale_factor=4, mode='nearest')[0]
 
 
-def completed(model, dec, s, norm, threshold, seed, history=True, mp=True, known=None, preserve=False):
+def completed(model, dec, s, norm, threshold, seed, history=True, mp=True, known=None):
     r = sample(model, [s], norm, seed, use_history=history, use_map=mp, known=known)[0]
-    if preserve:
-        r = preserve_evidence(s, r, norm)
     return r, diffusion_scene(dec, s, r, norm, threshold)
 
 
@@ -248,7 +201,7 @@ def main(A):
             cost, flips = dict(retrieval_and_assembly_s=retrieval_s), {}
             for name, (h, m) in DIFF.items():
                 t0 = time.time()
-                r, scenes[name] = completed(model, dec, s, norm, threshold, hash_seed(scene, k), h, m, preserve=A.preserve)
+                r, scenes[name] = completed(model, dec, s, norm, threshold, hash_seed(scene, k), h, m)
                 cost[f'{name}_sample_s'] = time.time() - t0
                 flips[name] = boundary_flips(torch.sigmoid(r['occ']) >= threshold)
             for name, scope in [('teacher_chunk', f'chunk{k}'), ('teacher_global', 'global')]:
@@ -323,8 +276,9 @@ def choose_threshold(A):
         for k in data.chunks:
             s = assemble(data, k, None, norm, lo=ego_domain(data.sc, k))
             r = sample(model, [s], norm, hash_seed(scene, k))[0]
-            p = torch.cat([torch.sigmoid(r['occ']).reshape(-1)] + [torch.sigmoid(o[1]).reshape(-1) for o in r['objects']])
-            label = torch.cat([s['label'].reshape(-1)] + [o['label'].reshape(-1) for o in s['objects']])
+            gen = torch.cat([~g['fix'][True]['keep'].reshape(-1) for g in [s] + s['objects']])     # V2: keep voxels are not thresholded
+            p = torch.cat([torch.sigmoid(r['occ']).reshape(-1)] + [torch.sigmoid(o[1]).reshape(-1) for o in r['objects']])[gen]
+            label = torch.cat([s['label'].reshape(-1)] + [o['label'].reshape(-1) for o in s['objects']])[gen]
             for n, t in enumerate(grid):
                 tp[n] += int(((p >= t) & (label == 1)).sum()); fp[n] += int(((p >= t) & (label == 0)).sum())
             pos += int((label == 1).sum())
@@ -406,7 +360,6 @@ if __name__ == '__main__':
     ap.add_argument('--norm', default=NORM, help='normalisation statistics the checkpoint was trained with')
     ap.add_argument('--show', type=int, default=6)
     ap.add_argument('--tag', default='main')
-    ap.add_argument('--preserve', action='store_true', help='conservative preservation of very confident current evidence')
     A = ap.parse_intermixed_args()
     assert all(SPLIT_OF[s] == 'val' for s in A.scenes or [])
     {'threshold': choose_threshold, 'main': main, 'rollout': rollout}[A.what](A)

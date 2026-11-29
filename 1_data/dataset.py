@@ -125,6 +125,39 @@ def centre_votes(centres, views):
     return visibility_votes(centres, views, half=VOX / 2)
 
 
+def fuse(current, history, lo, shape):
+    """current tokens + history tokens inside the grid whose voxel has no current token."""
+    h = {n: x[in_grid(history['idx'].long(), lo, shape)] for n, x in history.items() if n in current}
+    if len(h['idx']) and len(current['idx']):
+        free = ~torch.isin(flat_key(h['idx'], lo, shape), flat_key(current['idx'], lo, shape))
+        h = {n: x[free] for n, x in h.items()}
+    return {n: torch.cat([current[n], h[n]]) for n in h}
+
+
+def fixed_state(current, history, lo, shape, norm, branch, views_cur, views_all):
+    """V2 fixed real evidence of one grid, for both history states {use_history: dict}:
+      keep  [X,Y,Z] voxels with a real token (current first, retrieved history in voxels without a current one)
+      y_ev  [X,Y,Z,19] its clean normalised variables (zero elsewhere); tok: the raw tokens (decoded for rendering)
+      free  [X,Y,Z] conservative student free space outside keep (evidence.reliable_free), from the views of that state."""
+    n = shape.tolist()
+    N = int(shape.prod())
+    centres = grid_centres(lo, shape)
+    out = {}
+    for use in (True, False):
+        tok = fuse(current, history, lo, shape) if use else current
+        inside = in_grid(tok['idx'].long(), lo, shape)
+        tok = {name: tok[name][inside] for name in ('idx', 'code', 'anchor', 'off')}
+        j = flat_key(tok['idx'], lo, shape)
+        keep = torch.zeros(N, dtype=torch.bool, device='cuda')
+        keep[j] = True
+        assert int(keep.sum()) == len(j), 'one kept token per voxel'
+        y_ev = torch.zeros(N, K_PCA + 3, device='cuda')
+        y_ev[j] = (torch.cat([tok['off'] / VOX, tok['code']], 1) - norm['y_mean']) / norm['y_std']
+        free = reliable_free(centres, views_all if use else views_cur, branch) & ~keep
+        out[use] = dict(keep=keep.reshape(n), y_ev=y_ev.reshape(*n, -1), tok=tok, free=free.reshape(n))
+    return out
+
+
 def static_evidence(data, k, lo, shape, norm):
     cur_views, past_views = data.obs([k]), data.obs([j for j in data.chunks if j < k])
     current, history, stats = retrieve(data.static, k, lo, shape, lambda a, d: visibility_votes(a, cur_views, veto_max=d))
@@ -240,6 +273,7 @@ def object_sample(data, k, i, norm, ego):
     cat = VEH_CLASSES.index(data.sc.meta['instances'][i]['category'])
     vec = torch.cat([F.one_hot(torch.tensor(cat, device='cuda'), len(VEH_CLASSES)).float(), torch.tensor(size, device='cuda').float() / 10,
                      p / 20, torch.tensor([np.sin(yaw), np.cos(yaw)], dtype=torch.float32, device='cuda')])
+    fix = fixed_state(current, history, lo, shape, norm['object'], 'object', posed_cur, posed_cur + posed_past)
     t = data.teacher['objects'].get(i)
     if t is None:
         label = torch.full((int(shape.prod()),), -1, dtype=torch.int8, device='cuda')
@@ -247,10 +281,12 @@ def object_sample(data, k, i, norm, ego):
     else:
         label, y, weight = object_labels(t, lo, shape)
     valid = (rel < raw).all(-1)
+    for state in fix.values():
+        state['free'] &= valid
     label[~valid.reshape(-1)] = PADDING                         # fixed zero: never updated, supervised, decoded or stored
     return dict(inst=i, lo=lo, shape=shape, current=cur, history=his, local=local_c, vector=vec, category=cat, size=size, traj=traj,
                 traj_mask=seen, ref_pos=p / 20, label=label.reshape(*shape.tolist()), y=y.reshape(*shape.tolist(), -1),
-                weight=weight.reshape(*shape.tolist()), valid=valid, tokens=dict(current=current, history=history), stats=stats)
+                weight=weight.reshape(*shape.tolist()), valid=valid, tokens=dict(current=current, history=history), stats=stats, fix=fix)
 
 
 # ------------------------------------------------------------------------------------------------- targets
@@ -281,26 +317,77 @@ def render_target(data, k, t, c, lo, shape, objects):
                 vehicles={i: masks[i] for i in objects if i in masks}, poses=poses, mv_depth=D)
 
 
-def choose_targets(data, k, rng, lo, shape, objects, n=2, min_px=2000):
-    keys = [(t, c) for t in data.sc.chunks[k] for c in range(6)]
-    out = []
-    for j in rng.permutation(len(keys)):
-        tgt = render_target(data, k, *keys[j], lo, shape, objects)
-        if int(tgt['mask'].sum()) >= min_px:
-            out.append(tgt)
-        if len(out) == n:
-            break
+def region_masks(data, k, s, target):
+    """A visible in the current student views, B only in earlier ones, C seen by no student view so far."""
+    D, w2c, K = target['mv_depth'], target['w2c'], target['K']
+    cur = data.views[k]
+    past = [v for j in data.chunks if j < k for v in data.views[j]]
+    seen_cur = torch.zeros(H_, W_, dtype=torch.bool, device='cuda')
+    seen_past = torch.zeros_like(seen_cur)
+    tup = lambda vs: [(v['w2c'], v['K'], v['depth'], v['valid']) for v in vs]
+    vv, uu = target['static_mask'].nonzero(as_tuple=True)
+    X = unproject_pixels(vv, uu, D[vv, uu], w2c, K)
+    seen_cur[vv, uu] = visibility_votes(X, tup(cur))[0] >= 1
+    seen_past[vv, uu] = visibility_votes(X, tup(past))[0] >= 1
+    for o in s['objects']:
+        i = o['inst']
+        if i not in target['vehicles']:
+            continue
+        vv, uu = target['vehicles'][i].nonzero(as_tuple=True)
+        R, c = target['poses'][i]
+        p = (unproject_pixels(vv, uu, D[vv, uu], w2c, K) - c) @ R
+        seen_cur[vv, uu] = object_votes(p, object_posed_views(data, i, cur))[0] >= 1
+        seen_past[vv, uu] = object_votes(p, object_posed_views(data, i, past))[0] >= 1
+    m = target['mask']
+    out = dict(all=m, static=target['static_mask'], vehicle=target['vehicle_mask'], A=m & seen_cur, B=m & ~seen_cur & seen_past,
+               C=m & ~seen_cur & ~seen_past)
+    for r in 'ABC':
+        out[f'{r}_static'], out[f'{r}_vehicle'] = out[r] & target['static_mask'], out[r] & target['vehicle_mask']
     return out
 
 
-def context_tokens(data, k, lo, shape, objects):
-    """fixed rendering context from REAL evidence only (chunks <= k): static tokens outside the domain within
-    CONTEXT_MARGIN of its sides (the latest observation per voxel) and the tokens of vehicles not generated here."""
+def side_rear_unseen(t, min_px=2000):
+    """V2: a side / rear camera view with enough never-seen (region C) pixels."""
+    return t['c'] != 0 and int(t['regions']['C'].sum()) >= min_px
+
+
+def choose_targets(data, k, rng, lo, shape, objects, n=2, min_px=2000):
+    """V2: n random target views of the chunk, one of them a side / rear view with never-seen pixels (if one exists)."""
+    keys = [(t, c) for t in data.sc.chunks[k] for c in range(6)]
+    side, other = [], []
+    for j in rng.permutation(len(keys)):
+        tgt = render_target(data, k, *keys[j], lo, shape, objects)
+        if int(tgt['mask'].sum()) < min_px:
+            continue
+        tgt['regions'] = region_masks(data, k, dict(objects=[dict(inst=i) for i in objects]), tgt)
+        if not side and side_rear_unseen(tgt, min_px):
+            side.append(tgt)
+        elif len(other) < n:
+            other.append(tgt)
+        if side and len(other) >= n - 1:
+            break
+    return side + other[:n - len(side)]
+
+
+def pick_targets(targets, rng, n=2, min_px=2000):
+    """the same rule on an already rendered pool (overfit samples: all views of the chunk)."""
+    pool = [t for t in targets if int(t['mask'].sum()) >= min_px]
+    side = [t for t in pool if side_rear_unseen(t, min_px)]
+    first = [side[rng.integers(len(side))]] if side else []
+    rest = [t for t in pool if not any(t is f for f in first)]
+    return first + [rest[j] for j in rng.permutation(len(rest))[:n - len(first)]]
+
+
+def context_tokens(data, k, lo, shape, objects, history=True):
+    """fixed rendering context from REAL evidence only (chunks <= k; history = False: chunk k only): static tokens outside
+    the domain within CONTEXT_MARGIN of its sides (the latest observation per voxel) and the tokens of vehicles not
+    generated here."""
     s = data.static
     a = lo[:2].cuda().float() * VOX
     b = a + shape[:2].cuda().float() * VOX
     near = ((s['anchor'][:, :2] >= a - CONTEXT_MARGIN) & (s['anchor'][:, :2] < b + CONTEXT_MARGIN)).all(1)
-    sel = (s['chunk'] <= k) & ~in_grid(s['idx'].long(), lo, shape) & near
+    allowed = lambda c: (c <= k) if history else (c == k)
+    sel = allowed(s['chunk']) & ~in_grid(s['idx'].long(), lo, shape) & near
     t = {n: x[sel] for n, x in s.items()}
     if len(t['idx']):
         base = t['idx'].long().min(0).values
@@ -308,8 +395,9 @@ def context_tokens(data, k, lo, shape, objects):
         t = {n: x[pick] for n, x in t.items()}
     other = {}
     for i, o in data.objects.items():
-        if i not in objects and bool((o['chunk'] <= k).any()):
-            o = {n: x[o['chunk'] <= k] for n, x in o.items()}
+        if i not in objects and bool(allowed(o['chunk']).any()):
+            keep = allowed(o['chunk'])
+            o = {n: x[keep] for n, x in o.items()}
             base = o['idx'].long().min(0).values
             pick = best_per_voxel(flat_key(o['idx'], base, o['idx'].long().max(0).values - base + 1), [(o['chunk'], True)])
             other[i] = {n: x[pick] for n, x in o.items()}
@@ -330,10 +418,13 @@ def assemble(data, k, rng, norm, shape=DOMAIN, render=False, lo=None):
     out = dict(scene=data.sc.name, chunk=k, domain=kind, lo=lo, shape=shape, ego_pos=ego[0], ego_heading=ego[1],
                current=cur, history=his, map=map_condition(data, k, lo, shape), presence=presence_condition(boxes, lo, shape, len(data.sc.chunks[k])),
                label=label.reshape(*shape.tolist()), y=y.reshape(*shape.tolist(), -1), weight=weight.reshape(*shape.tolist()), evidence=ev,
-               objects=[object_sample(data, k, i, norm, ego) for i in ids])
+               objects=[object_sample(data, k, i, norm, ego) for i in ids],
+               fix=fixed_state(ev['current'], ev['history'], lo, shape, norm['static'], 'static', data.obs([k]),
+                               data.obs([j for j in data.chunks if j <= k])))
     if render:
         out['targets'] = choose_targets(data, k, rng, lo, shape, ids)
         out['context'] = context_tokens(data, k, lo, shape, ids)
+        out['context_cur'] = context_tokens(data, k, lo, shape, ids, history=False)
     return out
 
 
