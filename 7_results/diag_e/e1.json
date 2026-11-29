@@ -1,0 +1,1574 @@
+{
+ "static|mono vs chunk": {
+  "counts": {
+   "student": 75616,
+   "teacher": 282716,
+   "student_high": 37930
+  },
+  "matches": {
+   "exact": {
+    "all": {
+     "pairs": 37803,
+     "share_of_student": 0.49993387642826914,
+     "share_of_teacher": 0.13371369147837406,
+     "distance_mean": 0.10390672087669373,
+     "distance_median": 0.09597691148519516,
+     "code_mse": 0.552406370639801,
+     "cosine": 0.7235035300254822,
+     "chance_mse": 1.561855673789978,
+     "chance_cosine": 0.20616838335990906,
+     "mean_mse": 0.9968917965888977
+    },
+    "high": {
+     "pairs": 19910,
+     "share_of_student": 0.26330406263224715,
+     "share_of_teacher": 0.07042402976838948,
+     "distance_mean": 0.10389403998851776,
+     "distance_median": 0.09738494455814362,
+     "code_mse": 0.5549220442771912,
+     "cosine": 0.7100219130516052,
+     "chance_mse": 1.4731634855270386,
+     "chance_cosine": 0.2271336317062378,
+     "mean_mse": 0.9515762329101562
+    },
+    "low": {
+     "pairs": 17893,
+     "share_of_student": 0.236629813796022,
+     "share_of_teacher": 0.06328966170998458,
+     "distance_mean": 0.1039208397269249,
+     "distance_median": 0.09428835660219193,
+     "code_mse": 0.54960697889328,
+     "cosine": 0.7385048270225525,
+     "chance_mse": 1.6605457067489624,
+     "chance_cosine": 0.18283982574939728,
+     "mean_mse": 1.0473154783248901
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 8229,
+      "share_of_student": 0.10882617435463394,
+      "share_of_teacher": 0.02910694831562416,
+      "distance_mean": 0.03051607683300972,
+      "distance_median": 0.032475776970386505,
+      "code_mse": 0.2788082957267761,
+      "cosine": 0.8587271571159363,
+      "chance_mse": 1.5184729099273682,
+      "chance_cosine": 0.22632819414138794,
+      "mean_mse": 1.002936601638794
+     },
+     "0.05-0.1": {
+      "pairs": 11514,
+      "share_of_student": 0.1522693609818028,
+      "share_of_teacher": 0.04072638265963016,
+      "distance_mean": 0.07414568215608597,
+      "distance_median": 0.07395215332508087,
+      "code_mse": 0.49509379267692566,
+      "cosine": 0.7495341300964355,
+      "chance_mse": 1.530093789100647,
+      "chance_cosine": 0.2102055847644806,
+      "mean_mse": 0.9855090379714966
+     },
+     "0.1-0.25": {
+      "pairs": 17458,
+      "share_of_student": 0.230877063055438,
+      "share_of_teacher": 0.061751015153015745,
+      "distance_mean": 0.1522449105978012,
+      "distance_median": 0.1452663540840149,
+      "code_mse": 0.7071303129196167,
+      "cosine": 0.6486870050430298,
+      "chance_mse": 1.6019757986068726,
+      "chance_cosine": 0.19552288949489594,
+      "mean_mse": 1.0014870166778564
+     },
+     "0.25-0.5": {
+      "pairs": 602,
+      "share_of_student": 0.007961278036394414,
+      "share_of_teacher": 0.0021293453501039913,
+      "distance_mean": 0.2745249569416046,
+      "distance_median": 0.2675255537033081,
+      "code_mse": 0.9015174508094788,
+      "cosine": 0.5468856692314148,
+      "chance_mse": 1.5988781452178955,
+      "chance_cosine": 0.162098228931427,
+      "mean_mse": 0.9987049698829651
+     }
+    }
+   },
+   "mnn_0.25": {
+    "all": {
+     "pairs": 42399,
+     "share_of_student": 0.560714663563267,
+     "share_of_teacher": 0.14997028820441716,
+     "distance_mean": 0.10452163219451904,
+     "distance_median": 0.09819944202899933,
+     "code_mse": 0.5700762271881104,
+     "cosine": 0.7151967883110046,
+     "chance_mse": 1.5639731884002686,
+     "chance_cosine": 0.20403313636779785,
+     "mean_mse": 1.0037840604782104
+    },
+    "high": {
+     "pairs": 22007,
+     "share_of_student": 0.2910362886161659,
+     "share_of_teacher": 0.07784136730853577,
+     "distance_mean": 0.1036914587020874,
+     "distance_median": 0.09746818244457245,
+     "code_mse": 0.5888498425483704,
+     "cosine": 0.6986480355262756,
+     "chance_mse": 1.4764810800552368,
+     "chance_cosine": 0.22712881863117218,
+     "mean_mse": 0.9682681560516357
+    },
+    "low": {
+     "pairs": 20392,
+     "share_of_student": 0.2696783749471011,
+     "share_of_teacher": 0.07212892089588138,
+     "distance_mean": 0.10541755706071854,
+     "distance_median": 0.09895113855600357,
+     "code_mse": 0.5498158931732178,
+     "cosine": 0.7330562472343445,
+     "chance_mse": 1.6583949327468872,
+     "chance_cosine": 0.17910823225975037,
+     "mean_mse": 1.0421128273010254
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 8534,
+      "share_of_student": 0.11285971223021583,
+      "share_of_teacher": 0.030185769464763226,
+      "distance_mean": 0.030820004642009735,
+      "distance_median": 0.0328778475522995,
+      "code_mse": 0.2917255461215973,
+      "cosine": 0.8544996380805969,
+      "chance_mse": 1.5429136753082275,
+      "chance_cosine": 0.2095320075750351,
+      "mean_mse": 1.0072437524795532
+     },
+     "0.05-0.1": {
+      "pairs": 13135,
+      "share_of_student": 0.17370662293694455,
+      "share_of_teacher": 0.04646005178341516,
+      "distance_mean": 0.07422369718551636,
+      "distance_median": 0.0739859789609909,
+      "code_mse": 0.5165601968765259,
+      "cosine": 0.7433981895446777,
+      "chance_mse": 1.5353468656539917,
+      "chance_cosine": 0.20586764812469482,
+      "mean_mse": 1.004016637802124
+     },
+     "0.1-0.25": {
+      "pairs": 20730,
+      "share_of_student": 0.27414832839610664,
+      "share_of_teacher": 0.07332446695623877,
+      "distance_mean": 0.15406012535095215,
+      "distance_median": 0.14694607257843018,
+      "code_mse": 0.7185750007629395,
+      "cosine": 0.6399804353713989,
+      "chance_mse": 1.5907812118530273,
+      "chance_cosine": 0.20060694217681885,
+      "mean_mse": 1.002212405204773
+     },
+     "0.25-0.5": null
+    }
+   },
+   "mnn_0.5": {
+    "all": {
+     "pairs": 46192,
+     "share_of_student": 0.6108760050782903,
+     "share_of_teacher": 0.163386578757481,
+     "distance_mean": 0.12278059870004654,
+     "distance_median": 0.10589486360549927,
+     "code_mse": 0.5994114875793457,
+     "cosine": 0.7005649209022522,
+     "chance_mse": 1.5835082530975342,
+     "chance_cosine": 0.19169455766677856,
+     "mean_mse": 0.9996492266654968
+    },
+    "high": {
+     "pairs": 23508,
+     "share_of_student": 0.3108865848497672,
+     "share_of_teacher": 0.08315058220970868,
+     "distance_mean": 0.11762719601392746,
+     "distance_median": 0.10321688652038574,
+     "code_mse": 0.610933244228363,
+     "cosine": 0.6878479719161987,
+     "chance_mse": 1.5000544786453247,
+     "chance_cosine": 0.21407552063465118,
+     "mean_mse": 0.967660129070282
+    },
+    "low": {
+     "pairs": 22684,
+     "share_of_student": 0.29998942022852304,
+     "share_of_teacher": 0.08023599654777232,
+     "distance_mean": 0.12812118232250214,
+     "distance_median": 0.10932295769453049,
+     "code_mse": 0.5874712467193604,
+     "cosine": 0.7137438654899597,
+     "chance_mse": 1.66999351978302,
+     "chance_cosine": 0.1685006022453308,
+     "mean_mse": 1.032800316810608
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 8534,
+      "share_of_student": 0.11285971223021583,
+      "share_of_teacher": 0.030185769464763226,
+      "distance_mean": 0.030820004642009735,
+      "distance_median": 0.0328778475522995,
+      "code_mse": 0.2917255461215973,
+      "cosine": 0.8544996380805969,
+      "chance_mse": 1.560422658920288,
+      "chance_cosine": 0.19411975145339966,
+      "mean_mse": 1.0072437524795532
+     },
+     "0.05-0.1": {
+      "pairs": 13135,
+      "share_of_student": 0.17370662293694455,
+      "share_of_teacher": 0.04646005178341516,
+      "distance_mean": 0.07422369718551636,
+      "distance_median": 0.0739859789609909,
+      "code_mse": 0.5165601968765259,
+      "cosine": 0.7433981895446777,
+      "chance_mse": 1.5381637811660767,
+      "chance_cosine": 0.20099040865898132,
+      "mean_mse": 1.004016637802124
+     },
+     "0.1-0.25": {
+      "pairs": 20730,
+      "share_of_student": 0.27414832839610664,
+      "share_of_teacher": 0.07332446695623877,
+      "distance_mean": 0.15406012535095215,
+      "distance_median": 0.14694607257843018,
+      "code_mse": 0.7185750007629395,
+      "cosine": 0.6399804353713989,
+      "chance_mse": 1.6026405096054077,
+      "chance_cosine": 0.19261428713798523,
+      "mean_mse": 1.002212405204773
+     },
+     "0.25-0.5": {
+      "pairs": 3793,
+      "share_of_student": 0.05016134151502327,
+      "share_of_teacher": 0.013416290553063853,
+      "distance_mean": 0.32688331604003906,
+      "distance_median": 0.3091980516910553,
+      "code_mse": 0.9273272752761841,
+      "cosine": 0.537006676197052,
+      "chance_mse": 1.6879109144210815,
+      "chance_cosine": 0.14902043342590332,
+      "mean_mse": 0.9534292221069336
+     }
+    }
+   }
+  }
+ },
+ "static|mono vs global": {
+  "counts": {
+   "student": 75616,
+   "teacher": 563443,
+   "student_high": 37930
+  },
+  "matches": {
+   "exact": {
+    "all": {
+     "pairs": 35387,
+     "share_of_student": 0.46798296656792215,
+     "share_of_teacher": 0.06280493324080696,
+     "distance_mean": 0.11635030061006546,
+     "distance_median": 0.11178207397460938,
+     "code_mse": 0.9149073958396912,
+     "cosine": 0.5463225245475769,
+     "chance_mse": 1.652394413948059,
+     "chance_cosine": 0.19053621590137482,
+     "mean_mse": 1.1059765815734863
+    },
+    "high": {
+     "pairs": 19522,
+     "share_of_student": 0.25817287346593315,
+     "share_of_teacher": 0.034647692845593964,
+     "distance_mean": 0.11982077360153198,
+     "distance_median": 0.11589169502258301,
+     "code_mse": 0.9356260895729065,
+     "cosine": 0.5200324058532715,
+     "chance_mse": 1.5764243602752686,
+     "chance_cosine": 0.21027249097824097,
+     "mean_mse": 1.0896368026733398
+    },
+    "low": {
+     "pairs": 15865,
+     "share_of_student": 0.209810093101989,
+     "share_of_teacher": 0.028157240395213,
+     "distance_mean": 0.11207982897758484,
+     "distance_median": 0.10561024397611618,
+     "code_mse": 0.889413058757782,
+     "cosine": 0.5786726474761963,
+     "chance_mse": 1.7458760738372803,
+     "chance_cosine": 0.1662505716085434,
+     "mean_mse": 1.1260831356048584
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 6206,
+      "share_of_student": 0.08207257723233179,
+      "share_of_teacher": 0.01101442381926832,
+      "distance_mean": 0.030595486983656883,
+      "distance_median": 0.03250877931714058,
+      "code_mse": 0.4288845956325531,
+      "cosine": 0.7845963835716248,
+      "chance_mse": 1.6358935832977295,
+      "chance_cosine": 0.23676545917987823,
+      "mean_mse": 1.0668128728866577
+     },
+     "0.05-0.1": {
+      "pairs": 9237,
+      "share_of_student": 0.12215668641557342,
+      "share_of_teacher": 0.0163938499546538,
+      "distance_mean": 0.07476914674043655,
+      "distance_median": 0.0748453438282013,
+      "code_mse": 0.8110871315002441,
+      "cosine": 0.5937427878379822,
+      "chance_mse": 1.6479893922805786,
+      "chance_cosine": 0.19596123695373535,
+      "mean_mse": 1.0805604457855225
+     },
+     "0.1-0.25": {
+      "pairs": 19140,
+      "share_of_student": 0.2531210325856961,
+      "share_of_teacher": 0.0339697183211079,
+      "distance_mean": 0.15763674676418304,
+      "distance_median": 0.15212193131446838,
+      "code_mse": 1.1049612760543823,
+      "cosine": 0.4540606439113617,
+      "chance_mse": 1.6581439971923828,
+      "chance_cosine": 0.174826517701149,
+      "mean_mse": 1.1285396814346313
+     },
+     "0.25-0.5": {
+      "pairs": 804,
+      "share_of_student": 0.010632670334320778,
+      "share_of_teacher": 0.0014269411457769464,
+      "distance_mean": 0.27313706278800964,
+      "distance_median": 0.26767003536224365,
+      "code_mse": 1.3348299264907837,
+      "cosine": 0.3586893379688263,
+      "chance_mse": 1.693501591682434,
+      "chance_cosine": 0.14535407721996307,
+      "mean_mse": 1.1631468534469604
+     }
+    }
+   },
+   "mnn_0.25": {
+    "all": {
+     "pairs": 38759,
+     "share_of_student": 0.5125767033432078,
+     "share_of_teacher": 0.06878956700145357,
+     "distance_mean": 0.114422507584095,
+     "distance_median": 0.11147775501012802,
+     "code_mse": 0.9258561134338379,
+     "cosine": 0.5430800914764404,
+     "chance_mse": 1.6494603157043457,
+     "chance_cosine": 0.19494929909706116,
+     "mean_mse": 1.1206367015838623
+    },
+    "high": {
+     "pairs": 21235,
+     "share_of_student": 0.28082680914092256,
+     "share_of_teacher": 0.03768792939126052,
+     "distance_mean": 0.1175200417637825,
+     "distance_median": 0.11541162431240082,
+     "code_mse": 0.9451677203178406,
+     "cosine": 0.520626425743103,
+     "chance_mse": 1.5646679401397705,
+     "chance_cosine": 0.22035931050777435,
+     "mean_mse": 1.1094194650650024
+    },
+    "low": {
+     "pairs": 17524,
+     "share_of_student": 0.23174989420228523,
+     "share_of_teacher": 0.031101637610193047,
+     "distance_mean": 0.11066900193691254,
+     "distance_median": 0.10625386238098145,
+     "code_mse": 0.9024549722671509,
+     "cosine": 0.570288896560669,
+     "chance_mse": 1.752208948135376,
+     "chance_cosine": 0.16415831446647644,
+     "mean_mse": 1.1342295408248901
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 6450,
+      "share_of_student": 0.08529940753279729,
+      "share_of_teacher": 0.01144747560977774,
+      "distance_mean": 0.030937325209379196,
+      "distance_median": 0.0329921618103981,
+      "code_mse": 0.44428983330726624,
+      "cosine": 0.7797405123710632,
+      "chance_mse": 1.6407043933868408,
+      "chance_cosine": 0.23085816204547882,
+      "mean_mse": 1.0736112594604492
+     },
+     "0.05-0.1": {
+      "pairs": 10445,
+      "share_of_student": 0.13813214134574694,
+      "share_of_teacher": 0.01853781127815946,
+      "distance_mean": 0.07467000186443329,
+      "distance_median": 0.07465686649084091,
+      "code_mse": 0.8263452053070068,
+      "cosine": 0.5915801525115967,
+      "chance_mse": 1.648613452911377,
+      "chance_cosine": 0.20064720511436462,
+      "mean_mse": 1.102867841720581
+     },
+     "0.1-0.25": {
+      "pairs": 21864,
+      "share_of_student": 0.28914515446466355,
+      "share_of_teacher": 0.03880428011351636,
+      "distance_mean": 0.15804187953472137,
+      "distance_median": 0.1517394483089447,
+      "code_mse": 1.1154597997665405,
+      "cosine": 0.4500942826271057,
+      "chance_mse": 1.6524477005004883,
+      "chance_cosine": 0.18163396418094635,
+      "mean_mse": 1.142998218536377
+     },
+     "0.25-0.5": null
+    }
+   },
+   "mnn_0.5": {
+    "all": {
+     "pairs": 44061,
+     "share_of_student": 0.5826941388066018,
+     "share_of_teacher": 0.07819956943293288,
+     "distance_mean": 0.14012323319911957,
+     "distance_median": 0.12357977032661438,
+     "code_mse": 0.9922926425933838,
+     "cosine": 0.5143848657608032,
+     "chance_mse": 1.681793451309204,
+     "chance_cosine": 0.1817038357257843,
+     "mean_mse": 1.1222163438796997
+    },
+    "high": {
+     "pairs": 23678,
+     "share_of_student": 0.3131347862886162,
+     "share_of_teacher": 0.0420237717036151,
+     "distance_mean": 0.1384834498167038,
+     "distance_median": 0.12506309151649475,
+     "code_mse": 0.9914949536323547,
+     "cosine": 0.4992210268974304,
+     "chance_mse": 1.5943081378936768,
+     "chance_cosine": 0.20558267831802368,
+     "mean_mse": 1.106312870979309
+    },
+    "low": {
+     "pairs": 20383,
+     "share_of_student": 0.26955935251798563,
+     "share_of_teacher": 0.03617579772931778,
+     "distance_mean": 0.1420281082391739,
+     "distance_median": 0.12153172492980957,
+     "code_mse": 0.9932193160057068,
+     "cosine": 0.5320000648498535,
+     "chance_mse": 1.783421516418457,
+     "chance_cosine": 0.15396490693092346,
+     "mean_mse": 1.1406909227371216
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 6450,
+      "share_of_student": 0.08529940753279729,
+      "share_of_teacher": 0.01144747560977774,
+      "distance_mean": 0.030937325209379196,
+      "distance_median": 0.0329921618103981,
+      "code_mse": 0.44428983330726624,
+      "cosine": 0.7797405123710632,
+      "chance_mse": 1.6728980541229248,
+      "chance_cosine": 0.21897655725479126,
+      "mean_mse": 1.0736112594604492
+     },
+     "0.05-0.1": {
+      "pairs": 10445,
+      "share_of_student": 0.13813214134574694,
+      "share_of_teacher": 0.01853781127815946,
+      "distance_mean": 0.07467000186443329,
+      "distance_median": 0.07465686649084091,
+      "code_mse": 0.8263452053070068,
+      "cosine": 0.5915801525115967,
+      "chance_mse": 1.663556456565857,
+      "chance_cosine": 0.19173581898212433,
+      "mean_mse": 1.102867841720581
+     },
+     "0.1-0.25": {
+      "pairs": 21864,
+      "share_of_student": 0.28914515446466355,
+      "share_of_teacher": 0.03880428011351636,
+      "distance_mean": 0.15804187953472137,
+      "distance_median": 0.1517394483089447,
+      "code_mse": 1.1154597997665405,
+      "cosine": 0.4500942826271057,
+      "chance_mse": 1.6515734195709229,
+      "chance_cosine": 0.17846226692199707,
+      "mean_mse": 1.142998218536377
+     },
+     "0.25-0.5": {
+      "pairs": 5302,
+      "share_of_student": 0.070117435463394,
+      "share_of_teacher": 0.009410002431479315,
+      "distance_mean": 0.32800233364105225,
+      "distance_median": 0.3119850158691406,
+      "code_mse": 1.4779605865478516,
+      "cosine": 0.3046151101589203,
+      "chance_mse": 1.8531625270843506,
+      "chance_cosine": 0.12996508181095123,
+      "mean_mse": 1.1337641477584839
+     }
+    }
+   }
+  }
+ },
+ "static|history vs global": {
+  "counts": {
+   "student": 71992,
+   "teacher": 563443,
+   "student_high": 40245
+  },
+  "matches": {
+   "exact": {
+    "all": {
+     "pairs": 33279,
+     "share_of_student": 0.46225969552172463,
+     "share_of_teacher": 0.059063649739192786,
+     "distance_mean": 0.12026175856590271,
+     "distance_median": 0.11508142203092575,
+     "code_mse": 0.9871297478675842,
+     "cosine": 0.4921417534351349,
+     "chance_mse": 1.6451739072799683,
+     "chance_cosine": 0.155912384390831,
+     "mean_mse": 1.0542327165603638
+    },
+    "high": {
+     "pairs": 18611,
+     "share_of_student": 0.2585148349816646,
+     "share_of_teacher": 0.033030847840864117,
+     "distance_mean": 0.12076952308416367,
+     "distance_median": 0.11482010036706924,
+     "code_mse": 0.9640630483627319,
+     "cosine": 0.48673519492149353,
+     "chance_mse": 1.582947850227356,
+     "chance_cosine": 0.16250135004520416,
+     "mean_mse": 1.0249950885772705
+    },
+    "low": {
+     "pairs": 14668,
+     "share_of_student": 0.20374486054006,
+     "share_of_teacher": 0.02603280189832867,
+     "distance_mean": 0.11961748450994492,
+     "distance_median": 0.11543537676334381,
+     "code_mse": 1.0163969993591309,
+     "cosine": 0.4990015923976898,
+     "chance_mse": 1.7241275310516357,
+     "chance_cosine": 0.1475522220134735,
+     "mean_mse": 1.0913302898406982
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 4236,
+      "share_of_student": 0.05883987109678853,
+      "share_of_teacher": 0.007518063051630777,
+      "distance_mean": 0.03310318663716316,
+      "distance_median": 0.03487306833267212,
+      "code_mse": 0.5825911164283752,
+      "cosine": 0.7107188105583191,
+      "chance_mse": 1.6243575811386108,
+      "chance_cosine": 0.22221021354198456,
+      "mean_mse": 1.1110587120056152
+     },
+     "0.05-0.1": {
+      "pairs": 9272,
+      "share_of_student": 0.12879208800977887,
+      "share_of_teacher": 0.016455968039358018,
+      "distance_mean": 0.07580167800188065,
+      "distance_median": 0.0762331634759903,
+      "code_mse": 0.8752931356430054,
+      "cosine": 0.5525997877120972,
+      "chance_mse": 1.6074185371398926,
+      "chance_cosine": 0.17817240953445435,
+      "mean_mse": 1.0536174774169922
+     },
+     "0.1-0.25": {
+      "pairs": 18985,
+      "share_of_student": 0.263709856650739,
+      "share_of_teacher": 0.03369462394598921,
+      "distance_mean": 0.1549893617630005,
+      "distance_median": 0.14845223724842072,
+      "code_mse": 1.1196894645690918,
+      "cosine": 0.4206486642360687,
+      "chance_mse": 1.6671180725097656,
+      "chance_cosine": 0.13255126774311066,
+      "mean_mse": 1.0416282415390015
+     },
+     "0.25-0.5": {
+      "pairs": 786,
+      "share_of_student": 0.010917879764418268,
+      "share_of_teacher": 0.001394994702214776,
+      "distance_mean": 0.2756483852863312,
+      "distance_median": 0.269914448261261,
+      "code_mse": 1.2847458124160767,
+      "cosine": 0.3278118371963501,
+      "chance_mse": 1.6727029085159302,
+      "chance_cosine": 0.10028630495071411,
+      "mean_mse": 1.059691071510315
+     }
+    }
+   },
+   "mnn_0.25": {
+    "all": {
+     "pairs": 35594,
+     "share_of_student": 0.4944160462273586,
+     "share_of_teacher": 0.06317231734177192,
+     "distance_mean": 0.11506497114896774,
+     "distance_median": 0.11112842708826065,
+     "code_mse": 0.9777889847755432,
+     "cosine": 0.4941626191139221,
+     "chance_mse": 1.6328330039978027,
+     "chance_cosine": 0.1578364372253418,
+     "mean_mse": 1.0550931692123413
+    },
+    "high": {
+     "pairs": 20368,
+     "share_of_student": 0.2829203244804978,
+     "share_of_teacher": 0.03614917569301598,
+     "distance_mean": 0.11589311808347702,
+     "distance_median": 0.11127062141895294,
+     "code_mse": 0.9407669305801392,
+     "cosine": 0.49894240498542786,
+     "chance_mse": 1.5635989904403687,
+     "chance_cosine": 0.17072729766368866,
+     "mean_mse": 1.029754877090454
+    },
+    "low": {
+     "pairs": 15226,
+     "share_of_student": 0.21149572174686077,
+     "share_of_teacher": 0.027023141648755952,
+     "distance_mean": 0.11395715922117233,
+     "distance_median": 0.11097891628742218,
+     "code_mse": 1.0273139476776123,
+     "cosine": 0.48776867985725403,
+     "chance_mse": 1.7254482507705688,
+     "chance_cosine": 0.14059218764305115,
+     "mean_mse": 1.0889883041381836
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 4421,
+      "share_of_student": 0.0614096010667852,
+      "share_of_teacher": 0.007846401499353084,
+      "distance_mean": 0.033388879150152206,
+      "distance_median": 0.03522477671504021,
+      "code_mse": 0.5977650284767151,
+      "cosine": 0.7030726671218872,
+      "chance_mse": 1.6298938989639282,
+      "chance_cosine": 0.21782957017421722,
+      "mean_mse": 1.1129088401794434
+     },
+     "0.05-0.1": {
+      "pairs": 10726,
+      "share_of_student": 0.14898877653072565,
+      "share_of_teacher": 0.019036530758213342,
+      "distance_mean": 0.07600470632314682,
+      "distance_median": 0.07644522190093994,
+      "code_mse": 0.8778399229049683,
+      "cosine": 0.5539339780807495,
+      "chance_mse": 1.6204254627227783,
+      "chance_cosine": 0.17866040766239166,
+      "mean_mse": 1.0662815570831299
+     },
+     "0.1-0.25": {
+      "pairs": 20447,
+      "share_of_student": 0.2840176686298478,
+      "share_of_teacher": 0.036289385084205504,
+      "distance_mean": 0.15321482717990875,
+      "distance_median": 0.14539837837219238,
+      "code_mse": 1.112387776374817,
+      "cosine": 0.41763806343078613,
+      "chance_mse": 1.639977216720581,
+      "chance_cosine": 0.13394111394882202,
+      "mean_mse": 1.0367231369018555
+     },
+     "0.25-0.5": null
+    }
+   },
+   "mnn_0.5": {
+    "all": {
+     "pairs": 40147,
+     "share_of_student": 0.5576591843538171,
+     "share_of_teacher": 0.07125299276058093,
+     "distance_mean": 0.1405530869960785,
+     "distance_median": 0.12050332129001617,
+     "code_mse": 1.0195122957229614,
+     "cosine": 0.47290194034576416,
+     "chance_mse": 1.654474139213562,
+     "chance_cosine": 0.14508754014968872,
+     "mean_mse": 1.054966688156128
+    },
+    "high": {
+     "pairs": 23087,
+     "share_of_student": 0.3206884098233137,
+     "share_of_teacher": 0.04097486347332383,
+     "distance_mean": 0.14248822629451752,
+     "distance_median": 0.12060973793268204,
+     "code_mse": 0.9797138571739197,
+     "cosine": 0.48015519976615906,
+     "chance_mse": 1.5794614553451538,
+     "chance_cosine": 0.16306929290294647,
+     "mean_mse": 1.0294424295425415
+    },
+    "low": {
+     "pairs": 17060,
+     "share_of_student": 0.2369707745305034,
+     "share_of_teacher": 0.030278129287257097,
+     "distance_mean": 0.13793426752090454,
+     "distance_median": 0.12033560872077942,
+     "code_mse": 1.0733706951141357,
+     "cosine": 0.46308621764183044,
+     "chance_mse": 1.755987524986267,
+     "chance_cosine": 0.12075316905975342,
+     "mean_mse": 1.089508056640625
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 4421,
+      "share_of_student": 0.0614096010667852,
+      "share_of_teacher": 0.007846401499353084,
+      "distance_mean": 0.033388879150152206,
+      "distance_median": 0.03522477671504021,
+      "code_mse": 0.5977650284767151,
+      "cosine": 0.7030726671218872,
+      "chance_mse": 1.6773490905761719,
+      "chance_cosine": 0.20458346605300903,
+      "mean_mse": 1.1129088401794434
+     },
+     "0.05-0.1": {
+      "pairs": 10726,
+      "share_of_student": 0.14898877653072565,
+      "share_of_teacher": 0.019036530758213342,
+      "distance_mean": 0.07600470632314682,
+      "distance_median": 0.07644522190093994,
+      "code_mse": 0.8778399229049683,
+      "cosine": 0.5539339780807495,
+      "chance_mse": 1.6315048933029175,
+      "chance_cosine": 0.16925880312919617,
+      "mean_mse": 1.0662815570831299
+     },
+     "0.1-0.25": {
+      "pairs": 20447,
+      "share_of_student": 0.2840176686298478,
+      "share_of_teacher": 0.036289385084205504,
+      "distance_mean": 0.15321482717990875,
+      "distance_median": 0.14539837837219238,
+      "code_mse": 1.112387776374817,
+      "cosine": 0.41763806343078613,
+      "chance_mse": 1.657731294631958,
+      "chance_cosine": 0.12723302841186523,
+      "mean_mse": 1.0367231369018555
+     },
+     "0.25-0.5": {
+      "pairs": 4553,
+      "share_of_student": 0.0632431381264585,
+      "share_of_teacher": 0.008080675418809,
+      "distance_mean": 0.3398115336894989,
+      "distance_median": 0.3264467716217041,
+      "code_mse": 1.3456921577453613,
+      "cosine": 0.306691974401474,
+      "chance_mse": 1.671745777130127,
+      "chance_cosine": 0.11055627465248108,
+      "mean_mse": 1.0539780855178833
+     }
+    }
+   }
+  }
+ },
+ "object|mono vs chunk": {
+  "counts": {
+   "student": 4217,
+   "teacher": 18464,
+   "student_high": 2230
+  },
+  "matches": {
+   "exact": {
+    "all": {
+     "pairs": 3188,
+     "share_of_student": 0.7559876689589756,
+     "share_of_teacher": 0.17266031195840553,
+     "distance_mean": 0.08898596465587616,
+     "distance_median": 0.0800739973783493,
+     "code_mse": 0.6255948543548584,
+     "cosine": 0.692339301109314,
+     "chance_mse": 1.5349868535995483,
+     "chance_cosine": 0.21046817302703857,
+     "mean_mse": 1.0024003982543945
+    },
+    "high": {
+     "pairs": 1758,
+     "share_of_student": 0.4168840407872895,
+     "share_of_teacher": 0.09521230502599654,
+     "distance_mean": 0.0832362249493599,
+     "distance_median": 0.07264450937509537,
+     "code_mse": 0.5214654803276062,
+     "cosine": 0.7189170718193054,
+     "chance_mse": 1.4625909328460693,
+     "chance_cosine": 0.18841485679149628,
+     "mean_mse": 0.9149823188781738
+    },
+    "low": {
+     "pairs": 1430,
+     "share_of_student": 0.33910362817168604,
+     "share_of_teacher": 0.07744800693240901,
+     "distance_mean": 0.09605452418327332,
+     "distance_median": 0.08812019228935242,
+     "code_mse": 0.7536085247993469,
+     "cosine": 0.6596653461456299,
+     "chance_mse": 1.6239882707595825,
+     "chance_cosine": 0.2375798523426056,
+     "mean_mse": 1.1098694801330566
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 861,
+      "share_of_student": 0.2041735831159592,
+      "share_of_teacher": 0.046631282495667246,
+      "distance_mean": 0.03217262402176857,
+      "distance_median": 0.033288389444351196,
+      "code_mse": 0.42866888642311096,
+      "cosine": 0.7761901021003723,
+      "chance_mse": 1.4347665309906006,
+      "chance_cosine": 0.22627069056034088,
+      "mean_mse": 0.948070228099823
+     },
+     "0.05-0.1": {
+      "pairs": 1166,
+      "share_of_student": 0.27649988143229787,
+      "share_of_teacher": 0.06314991334488734,
+      "distance_mean": 0.07358472049236298,
+      "distance_median": 0.07320618629455566,
+      "code_mse": 0.5890501737594604,
+      "cosine": 0.7051684856414795,
+      "chance_mse": 1.5310494899749756,
+      "chance_cosine": 0.20457790791988373,
+      "mean_mse": 0.9972870349884033
+     },
+     "0.1-0.25": {
+      "pairs": 1126,
+      "share_of_student": 0.26701446525966327,
+      "share_of_teacher": 0.060983535528596186,
+      "distance_mean": 0.14260050654411316,
+      "distance_median": 0.13533687591552734,
+      "code_mse": 0.7959010601043701,
+      "cosine": 0.620614230632782,
+      "chance_mse": 1.613133430480957,
+      "chance_cosine": 0.2005370855331421,
+      "mean_mse": 1.0379482507705688
+     },
+     "0.25-0.5": {
+      "pairs": 35,
+      "share_of_student": 0.008299739151055252,
+      "share_of_teacher": 0.001895580589254766,
+      "distance_mean": 0.27481937408447266,
+      "distance_median": 0.2677972614765167,
+      "code_mse": 1.2084397077560425,
+      "cosine": 0.5097109079360962,
+      "chance_mse": 1.6174818277359009,
+      "chance_cosine": 0.3374541997909546,
+      "mean_mse": 1.365645170211792
+     }
+    }
+   },
+   "mnn_0.25": {
+    "all": {
+     "pairs": 2979,
+     "share_of_student": 0.7064263694569599,
+     "share_of_teacher": 0.16134098786828424,
+     "distance_mean": 0.08079160004854202,
+     "distance_median": 0.07388213276863098,
+     "code_mse": 0.6073229312896729,
+     "cosine": 0.7008763551712036,
+     "chance_mse": 1.528568148612976,
+     "chance_cosine": 0.21209874749183655,
+     "mean_mse": 0.9974175691604614
+    },
+    "high": {
+     "pairs": 1646,
+     "share_of_student": 0.39032487550391276,
+     "share_of_teacher": 0.08914644714038128,
+     "distance_mean": 0.07608481496572495,
+     "distance_median": 0.06667591631412506,
+     "code_mse": 0.5083385109901428,
+     "cosine": 0.7241748571395874,
+     "chance_mse": 1.4748573303222656,
+     "chance_cosine": 0.18463751673698425,
+     "mean_mse": 0.9102185964584351
+    },
+    "low": {
+     "pairs": 1333,
+     "share_of_student": 0.3161014939530472,
+     "share_of_teacher": 0.07219454072790295,
+     "distance_mean": 0.0866035670042038,
+     "distance_median": 0.08143872767686844,
+     "code_mse": 0.7295498847961426,
+     "cosine": 0.6721070408821106,
+     "chance_mse": 1.5948904752731323,
+     "chance_cosine": 0.24600812792778015,
+     "mean_mse": 1.1050914525985718
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 868,
+      "share_of_student": 0.20583353094617027,
+      "share_of_teacher": 0.047010398613518196,
+      "distance_mean": 0.032246045768260956,
+      "distance_median": 0.033469125628471375,
+      "code_mse": 0.4281684160232544,
+      "cosine": 0.7766404151916504,
+      "chance_mse": 1.4618412256240845,
+      "chance_cosine": 0.21414706110954285,
+      "mean_mse": 0.9479190111160278
+     },
+     "0.05-0.1": {
+      "pairs": 1198,
+      "share_of_student": 0.2840882143704055,
+      "share_of_teacher": 0.06488301559792027,
+      "distance_mean": 0.07347554713487625,
+      "distance_median": 0.07285802066326141,
+      "code_mse": 0.601394772529602,
+      "cosine": 0.7004867792129517,
+      "chance_mse": 1.5098285675048828,
+      "chance_cosine": 0.20746606588363647,
+      "mean_mse": 1.0043227672576904
+     },
+     "0.1-0.25": {
+      "pairs": 913,
+      "share_of_student": 0.21650462414038416,
+      "share_of_teacher": 0.04944757365684575,
+      "distance_mean": 0.13654425740242004,
+      "distance_median": 0.12812000513076782,
+      "code_mse": 0.7854260802268982,
+      "cosine": 0.6293575763702393,
+      "chance_mse": 1.616594910621643,
+      "chance_cosine": 0.21623022854328156,
+      "mean_mse": 1.035415530204773
+     },
+     "0.25-0.5": null
+    }
+   },
+   "mnn_0.5": {
+    "all": {
+     "pairs": 3004,
+     "share_of_student": 0.7123547545648565,
+     "share_of_teacher": 0.1626949740034662,
+     "distance_mean": 0.082624152302742,
+     "distance_median": 0.07415784895420074,
+     "code_mse": 0.6103575229644775,
+     "cosine": 0.7002182602882385,
+     "chance_mse": 1.5183378458023071,
+     "chance_cosine": 0.2221800982952118,
+     "mean_mse": 1.000393271446228
+    },
+    "high": {
+     "pairs": 1657,
+     "share_of_student": 0.39293336495138725,
+     "share_of_teacher": 0.08974220103986136,
+     "distance_mean": 0.07767752557992935,
+     "distance_median": 0.06731411814689636,
+     "code_mse": 0.5093151926994324,
+     "cosine": 0.7240657210350037,
+     "chance_mse": 1.458926796913147,
+     "chance_cosine": 0.20361773669719696,
+     "mean_mse": 0.9122005105018616
+    },
+    "low": {
+     "pairs": 1347,
+     "share_of_student": 0.3194213896134693,
+     "share_of_teacher": 0.07295277296360485,
+     "distance_mean": 0.08870922029018402,
+     "distance_median": 0.0819658637046814,
+     "code_mse": 0.7346537709236145,
+     "cosine": 0.6708824634552002,
+     "chance_mse": 1.5914220809936523,
+     "chance_cosine": 0.24501444399356842,
+     "mean_mse": 1.1088829040527344
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 868,
+      "share_of_student": 0.20583353094617027,
+      "share_of_teacher": 0.047010398613518196,
+      "distance_mean": 0.032246045768260956,
+      "distance_median": 0.033469125628471375,
+      "code_mse": 0.4281684160232544,
+      "cosine": 0.7766404151916504,
+      "chance_mse": 1.412187099456787,
+      "chance_cosine": 0.2355470061302185,
+      "mean_mse": 0.9479190111160278
+     },
+     "0.05-0.1": {
+      "pairs": 1198,
+      "share_of_student": 0.2840882143704055,
+      "share_of_teacher": 0.06488301559792027,
+      "distance_mean": 0.07347554713487625,
+      "distance_median": 0.07285802066326141,
+      "code_mse": 0.601394772529602,
+      "cosine": 0.7004867792129517,
+      "chance_mse": 1.523378849029541,
+      "chance_cosine": 0.21167109906673431,
+      "mean_mse": 1.0043227672576904
+     },
+     "0.1-0.25": {
+      "pairs": 913,
+      "share_of_student": 0.21650462414038416,
+      "share_of_teacher": 0.04944757365684575,
+      "distance_mean": 0.13654425740242004,
+      "distance_median": 0.12812000513076782,
+      "code_mse": 0.7854260802268982,
+      "cosine": 0.6293575763702393,
+      "chance_mse": 1.6061407327651978,
+      "chance_cosine": 0.22305411100387573,
+      "mean_mse": 1.035415530204773
+     },
+     "0.25-0.5": {
+      "pairs": 25,
+      "share_of_student": 0.005928385107896609,
+      "share_of_teacher": 0.0013539861351819758,
+      "distance_mean": 0.30099183320999146,
+      "distance_median": 0.28638237714767456,
+      "code_mse": 0.9719491600990295,
+      "cosine": 0.6217992901802063,
+      "chance_mse": 1.7557673454284668,
+      "chance_cosine": 0.22975440323352814,
+      "mean_mse": 1.354983925819397
+     }
+    }
+   }
+  }
+ },
+ "object|mono vs global": {
+  "counts": {
+   "student": 4217,
+   "teacher": 47774,
+   "student_high": 2230
+  },
+  "matches": {
+   "exact": {
+    "all": {
+     "pairs": 2880,
+     "share_of_student": 0.6829499644296894,
+     "share_of_teacher": 0.060283836396366225,
+     "distance_mean": 0.10652590543031693,
+     "distance_median": 0.09890592098236084,
+     "code_mse": 1.1600959300994873,
+     "cosine": 0.4717261493206024,
+     "chance_mse": 1.8031744956970215,
+     "chance_cosine": 0.1422891765832901,
+     "mean_mse": 1.1315619945526123
+    },
+    "high": {
+     "pairs": 1616,
+     "share_of_student": 0.3832108133744368,
+     "share_of_teacher": 0.03382593042240549,
+     "distance_mean": 0.1037406176328659,
+     "distance_median": 0.09412993490695953,
+     "code_mse": 1.0779117345809937,
+     "cosine": 0.46937423944473267,
+     "chance_mse": 1.7658363580703735,
+     "chance_cosine": 0.10777473449707031,
+     "mean_mse": 1.0567691326141357
+    },
+    "low": {
+     "pairs": 1264,
+     "share_of_student": 0.29973915105525256,
+     "share_of_teacher": 0.026457905973960732,
+     "distance_mean": 0.1100868284702301,
+     "distance_median": 0.10399051010608673,
+     "code_mse": 1.2651668787002563,
+     "cosine": 0.47473302483558655,
+     "chance_mse": 1.8509104251861572,
+     "chance_cosine": 0.18641522526741028,
+     "mean_mse": 1.227183222770691
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 576,
+      "share_of_student": 0.13658999288593787,
+      "share_of_teacher": 0.012056767279273245,
+      "distance_mean": 0.031513579189777374,
+      "distance_median": 0.03263966739177704,
+      "code_mse": 0.9011298418045044,
+      "cosine": 0.5456082224845886,
+      "chance_mse": 1.755976676940918,
+      "chance_cosine": 0.1404554843902588,
+      "mean_mse": 1.0264296531677246
+     },
+     "0.05-0.1": {
+      "pairs": 880,
+      "share_of_student": 0.20867915579796065,
+      "share_of_teacher": 0.018420061121111903,
+      "distance_mean": 0.07516691833734512,
+      "distance_median": 0.07590404897928238,
+      "code_mse": 1.0518274307250977,
+      "cosine": 0.5109686851501465,
+      "chance_mse": 1.7696131467819214,
+      "chance_cosine": 0.13667213916778564,
+      "mean_mse": 1.1045504808425903
+     },
+     "0.1-0.25": {
+      "pairs": 1359,
+      "share_of_student": 0.3222670144652597,
+      "share_of_teacher": 0.028446435299535312,
+      "distance_mean": 0.15050911903381348,
+      "distance_median": 0.14457887411117554,
+      "code_mse": 1.31655752658844,
+      "cosine": 0.4255179762840271,
+      "chance_mse": 1.8320894241333008,
+      "chance_cosine": 0.15063050389289856,
+      "mean_mse": 1.1887776851654053
+     },
+     "0.25-0.5": {
+      "pairs": 65,
+      "share_of_student": 0.015413801280531183,
+      "share_of_teacher": 0.0013605726964457654,
+      "distance_mean": 0.27621519565582275,
+      "distance_median": 0.2709561288356781,
+      "code_mse": 1.6494706869125366,
+      "cosine": 0.25184106826782227,
+      "chance_mse": 2.0712454319000244,
+      "chance_cosine": 0.06018652394413948,
+      "mean_mse": 1.2326449155807495
+     }
+    }
+   },
+   "mnn_0.25": {
+    "all": {
+     "pairs": 2545,
+     "share_of_student": 0.6035096039838748,
+     "share_of_teacher": 0.05327165403776112,
+     "distance_mean": 0.09320078045129776,
+     "distance_median": 0.0880463570356369,
+     "code_mse": 1.1238737106323242,
+     "cosine": 0.4898437559604645,
+     "chance_mse": 1.8292441368103027,
+     "chance_cosine": 0.1353285014629364,
+     "mean_mse": 1.1352860927581787
+    },
+    "high": {
+     "pairs": 1401,
+     "share_of_student": 0.33222670144652594,
+     "share_of_teacher": 0.029325574580315653,
+     "distance_mean": 0.08919108659029007,
+     "distance_median": 0.08282987773418427,
+     "code_mse": 1.0321948528289795,
+     "cosine": 0.48494818806648254,
+     "chance_mse": 1.7860380411148071,
+     "chance_cosine": 0.10953731089830399,
+     "mean_mse": 1.047474980354309
+    },
+    "low": {
+     "pairs": 1144,
+     "share_of_student": 0.2712829025373488,
+     "share_of_teacher": 0.023946079457445472,
+     "distance_mean": 0.09811124205589294,
+     "distance_median": 0.09386822581291199,
+     "code_mse": 1.236148476600647,
+     "cosine": 0.4958391487598419,
+     "chance_mse": 1.8821567296981812,
+     "chance_cosine": 0.166913703083992,
+     "mean_mse": 1.2428240776062012
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 579,
+      "share_of_student": 0.13730139909888547,
+      "share_of_teacher": 0.012119562942186126,
+      "distance_mean": 0.031547755002975464,
+      "distance_median": 0.032665662467479706,
+      "code_mse": 0.9001405835151672,
+      "cosine": 0.5459746718406677,
+      "chance_mse": 1.7847944498062134,
+      "chance_cosine": 0.12058164179325104,
+      "mean_mse": 1.0244545936584473
+     },
+     "0.05-0.1": {
+      "pairs": 917,
+      "share_of_student": 0.21745316575764762,
+      "share_of_teacher": 0.019194540963704106,
+      "distance_mean": 0.07495678216218948,
+      "distance_median": 0.075594462454319,
+      "code_mse": 1.0467743873596191,
+      "cosine": 0.515593409538269,
+      "chance_mse": 1.814633846282959,
+      "chance_cosine": 0.1409420520067215,
+      "mean_mse": 1.1116178035736084
+     },
+     "0.1-0.25": {
+      "pairs": 1049,
+      "share_of_student": 0.2487550391273417,
+      "share_of_teacher": 0.021957550131870892,
+      "distance_mean": 0.14317870140075684,
+      "distance_median": 0.1342725306749344,
+      "code_mse": 1.314761996269226,
+      "cosine": 0.4363526701927185,
+      "chance_mse": 1.866550326347351,
+      "chance_cosine": 0.138560950756073,
+      "mean_mse": 1.2171502113342285
+     },
+     "0.25-0.5": null
+    }
+   },
+   "mnn_0.5": {
+    "all": {
+     "pairs": 2675,
+     "share_of_student": 0.6343372065449372,
+     "share_of_teacher": 0.055992799430652655,
+     "distance_mean": 0.10378223657608032,
+     "distance_median": 0.09155910462141037,
+     "code_mse": 1.1563541889190674,
+     "cosine": 0.47562921047210693,
+     "chance_mse": 1.8239903450012207,
+     "chance_cosine": 0.1385887861251831,
+     "mean_mse": 1.1424998044967651
+    },
+    "high": {
+     "pairs": 1491,
+     "share_of_student": 0.35356888783495377,
+     "share_of_teacher": 0.0312094444677021,
+     "distance_mean": 0.10250159353017807,
+     "distance_median": 0.0880463570356369,
+     "code_mse": 1.0771257877349854,
+     "cosine": 0.4641318917274475,
+     "chance_mse": 1.760952115058899,
+     "chance_cosine": 0.10966549813747406,
+     "mean_mse": 1.0563158988952637
+    },
+    "low": {
+     "pairs": 1184,
+     "share_of_student": 0.2807683187099834,
+     "share_of_teacher": 0.02478335496295056,
+     "distance_mean": 0.10539493709802628,
+     "distance_median": 0.09593337774276733,
+     "code_mse": 1.256125807762146,
+     "cosine": 0.4901076555252075,
+     "chance_mse": 1.9033737182617188,
+     "chance_cosine": 0.17501160502433777,
+     "mean_mse": 1.2510303258895874
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 579,
+      "share_of_student": 0.13730139909888547,
+      "share_of_teacher": 0.012119562942186126,
+      "distance_mean": 0.031547755002975464,
+      "distance_median": 0.032665662467479706,
+      "code_mse": 0.9001405835151672,
+      "cosine": 0.5459746718406677,
+      "chance_mse": 1.777139663696289,
+      "chance_cosine": 0.14507463574409485,
+      "mean_mse": 1.0244545936584473
+     },
+     "0.05-0.1": {
+      "pairs": 917,
+      "share_of_student": 0.21745316575764762,
+      "share_of_teacher": 0.019194540963704106,
+      "distance_mean": 0.07495678216218948,
+      "distance_median": 0.075594462454319,
+      "code_mse": 1.0467743873596191,
+      "cosine": 0.515593409538269,
+      "chance_mse": 1.7504360675811768,
+      "chance_cosine": 0.14654630422592163,
+      "mean_mse": 1.1116178035736084
+     },
+     "0.1-0.25": {
+      "pairs": 1049,
+      "share_of_student": 0.2487550391273417,
+      "share_of_teacher": 0.021957550131870892,
+      "distance_mean": 0.14317870140075684,
+      "distance_median": 0.1342725306749344,
+      "code_mse": 1.314761996269226,
+      "cosine": 0.4363526701927185,
+      "chance_mse": 1.8978726863861084,
+      "chance_cosine": 0.13564009964466095,
+      "mean_mse": 1.2171502113342285
+     },
+     "0.25-0.5": {
+      "pairs": 130,
+      "share_of_student": 0.030827602561062366,
+      "share_of_teacher": 0.002721145392891531,
+      "distance_mean": 0.3109346628189087,
+      "distance_median": 0.29866138100624084,
+      "code_mse": 1.7922215461730957,
+      "cosine": 0.19735130667686462,
+      "chance_mse": 1.9553251266479492,
+      "chance_cosine": 0.07736422121524811,
+      "mean_mse": 1.2837212085723877
+     }
+    }
+   }
+  }
+ },
+ "object|history vs global": {
+  "counts": {
+   "student": 4497,
+   "teacher": 47774,
+   "student_high": 2787
+  },
+  "matches": {
+   "exact": {
+    "all": {
+     "pairs": 3263,
+     "share_of_student": 0.7255948410051145,
+     "share_of_teacher": 0.06830074936157743,
+     "distance_mean": 0.11063285171985626,
+     "distance_median": 0.10494623333215714,
+     "code_mse": 1.164533019065857,
+     "cosine": 0.3821514844894409,
+     "chance_mse": 1.7062469720840454,
+     "chance_cosine": 0.10136978328227997,
+     "mean_mse": 0.9812470078468323
+    },
+    "high": {
+     "pairs": 2205,
+     "share_of_student": 0.4903268845897265,
+     "share_of_teacher": 0.04615481224096789,
+     "distance_mean": 0.10995040833950043,
+     "distance_median": 0.10434166342020035,
+     "code_mse": 1.1535733938217163,
+     "cosine": 0.3727772831916809,
+     "chance_mse": 1.6791210174560547,
+     "chance_cosine": 0.09925646334886551,
+     "mean_mse": 0.9464297890663147
+    },
+    "low": {
+     "pairs": 1058,
+     "share_of_student": 0.23526795641538803,
+     "share_of_teacher": 0.022145937120609537,
+     "distance_mean": 0.11205512285232544,
+     "distance_median": 0.10610246658325195,
+     "code_mse": 1.187374234199524,
+     "cosine": 0.4016885757446289,
+     "chance_mse": 1.7627806663513184,
+     "chance_cosine": 0.10577419400215149,
+     "mean_mse": 1.0538102388381958
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 497,
+      "share_of_student": 0.11051812319323993,
+      "share_of_teacher": 0.0104031481559007,
+      "distance_mean": 0.03405085951089859,
+      "distance_median": 0.03538316860795021,
+      "code_mse": 0.9748095273971558,
+      "cosine": 0.46128448843955994,
+      "chance_mse": 1.6242810487747192,
+      "chance_cosine": 0.13961365818977356,
+      "mean_mse": 0.9692522287368774
+     },
+     "0.05-0.1": {
+      "pairs": 1030,
+      "share_of_student": 0.2290415832777407,
+      "share_of_teacher": 0.021559844266755977,
+      "distance_mean": 0.07506614923477173,
+      "distance_median": 0.07528373599052429,
+      "code_mse": 1.087802529335022,
+      "cosine": 0.4118717610836029,
+      "chance_mse": 1.704378604888916,
+      "chance_cosine": 0.08778144419193268,
+      "mean_mse": 0.9837573766708374
+     },
+     "0.1-0.25": {
+      "pairs": 1682,
+      "share_of_student": 0.3740271291972426,
+      "share_of_teacher": 0.03520743500648889,
+      "distance_mean": 0.14973567426204681,
+      "distance_median": 0.14159955084323883,
+      "code_mse": 1.2492934465408325,
+      "cosine": 0.34511128067970276,
+      "chance_mse": 1.7252953052520752,
+      "chance_cosine": 0.0982501283288002,
+      "mean_mse": 0.9779539108276367
+     },
+     "0.25-0.5": {
+      "pairs": 54,
+      "share_of_student": 0.01200800533689126,
+      "share_of_teacher": 0.0011303219324318666,
+      "distance_mean": 0.27589207887649536,
+      "distance_median": 0.2701132297515869,
+      "code_mse": 1.7341210842132568,
+      "cosine": 0.24068278074264526,
+      "chance_mse": 1.9029545783996582,
+      "chance_cosine": 0.10574130713939667,
+      "mean_mse": 1.1463364362716675
+     }
+    }
+   },
+   "mnn_0.25": {
+    "all": {
+     "pairs": 2903,
+     "share_of_student": 0.6455414720925061,
+     "share_of_teacher": 0.06076526981203165,
+     "distance_mean": 0.0987844467163086,
+     "distance_median": 0.0941380187869072,
+     "code_mse": 1.1410406827926636,
+     "cosine": 0.3919216990470886,
+     "chance_mse": 1.738168716430664,
+     "chance_cosine": 0.09109734743833542,
+     "mean_mse": 0.9832793474197388
+    },
+    "high": {
+     "pairs": 1898,
+     "share_of_student": 0.42205915054480764,
+     "share_of_teacher": 0.03972872273621635,
+     "distance_mean": 0.09614614397287369,
+     "distance_median": 0.09170819073915482,
+     "code_mse": 1.119392991065979,
+     "cosine": 0.3866630494594574,
+     "chance_mse": 1.6965059041976929,
+     "chance_cosine": 0.09125427156686783,
+     "mean_mse": 0.9439346194267273
+    },
+    "low": {
+     "pairs": 1005,
+     "share_of_student": 0.22348232154769845,
+     "share_of_teacher": 0.021036547075815298,
+     "distance_mean": 0.10376700013875961,
+     "distance_median": 0.0979248583316803,
+     "code_mse": 1.1819236278533936,
+     "cosine": 0.40185287594795227,
+     "chance_mse": 1.816851258277893,
+     "chance_cosine": 0.09080098569393158,
+     "mean_mse": 1.0575844049453735
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 508,
+      "share_of_student": 0.11296419835445853,
+      "share_of_teacher": 0.010633398919914598,
+      "distance_mean": 0.034128542989492416,
+      "distance_median": 0.035579830408096313,
+      "code_mse": 0.9909883141517639,
+      "cosine": 0.45587044954299927,
+      "chance_mse": 1.7155654430389404,
+      "chance_cosine": 0.10939928889274597,
+      "mean_mse": 0.9758228063583374
+     },
+     "0.05-0.1": {
+      "pairs": 1059,
+      "share_of_student": 0.23549032688458973,
+      "share_of_teacher": 0.022166869008247162,
+      "distance_mean": 0.07487833499908447,
+      "distance_median": 0.0751291885972023,
+      "code_mse": 1.1086262464523315,
+      "cosine": 0.40917086601257324,
+      "chance_mse": 1.7370047569274902,
+      "chance_cosine": 0.08394302427768707,
+      "mean_mse": 0.9973068237304688
+     },
+     "0.1-0.25": {
+      "pairs": 1336,
+      "share_of_student": 0.2970869468534579,
+      "share_of_teacher": 0.027965001883869887,
+      "distance_mean": 0.14231868088245392,
+      "distance_median": 0.13127274811267853,
+      "code_mse": 1.2237905263900757,
+      "cosine": 0.3539330065250397,
+      "chance_mse": 1.7476857900619507,
+      "chance_cosine": 0.08980920910835266,
+      "mean_mse": 0.9749956130981445
+     },
+     "0.25-0.5": null
+    }
+   },
+   "mnn_0.5": {
+    "all": {
+     "pairs": 2987,
+     "share_of_student": 0.6642205915054481,
+     "share_of_teacher": 0.06252354837359234,
+     "distance_mean": 0.10448258370161057,
+     "distance_median": 0.09648802876472473,
+     "code_mse": 1.143898844718933,
+     "cosine": 0.3909399211406708,
+     "chance_mse": 1.717314600944519,
+     "chance_cosine": 0.09937272220849991,
+     "mean_mse": 0.9837600588798523
+    },
+    "high": {
+     "pairs": 1922,
+     "share_of_student": 0.4273960418056482,
+     "share_of_teacher": 0.04023108803951941,
+     "distance_mean": 0.09875471144914627,
+     "distance_median": 0.09300033748149872,
+     "code_mse": 1.1181930303573608,
+     "cosine": 0.3875638246536255,
+     "chance_mse": 1.6868764162063599,
+     "chance_cosine": 0.09495268017053604,
+     "mean_mse": 0.9424938559532166
+    },
+    "low": {
+     "pairs": 1065,
+     "share_of_student": 0.23682454969979988,
+     "share_of_teacher": 0.022292460334072926,
+     "distance_mean": 0.11481965333223343,
+     "distance_median": 0.10175193846225739,
+     "code_mse": 1.190290093421936,
+     "cosine": 0.3970327079296112,
+     "chance_mse": 1.7722461223602295,
+     "chance_cosine": 0.10734958201646805,
+     "mean_mse": 1.0582332611083984
+    },
+    "by_distance": {
+     "0-0.05": {
+      "pairs": 508,
+      "share_of_student": 0.11296419835445853,
+      "share_of_teacher": 0.010633398919914598,
+      "distance_mean": 0.034128542989492416,
+      "distance_median": 0.035579830408096313,
+      "code_mse": 0.9909883141517639,
+      "cosine": 0.45587044954299927,
+      "chance_mse": 1.716081976890564,
+      "chance_cosine": 0.11896402388811111,
+      "mean_mse": 0.9758228063583374
+     },
+     "0.05-0.1": {
+      "pairs": 1059,
+      "share_of_student": 0.23549032688458973,
+      "share_of_teacher": 0.022166869008247162,
+      "distance_mean": 0.07487833499908447,
+      "distance_median": 0.0751291885972023,
+      "code_mse": 1.1086262464523315,
+      "cosine": 0.40917086601257324,
+      "chance_mse": 1.7215596437454224,
+      "chance_cosine": 0.0857388898730278,
+      "mean_mse": 0.9973068237304688
+     },
+     "0.1-0.25": {
+      "pairs": 1336,
+      "share_of_student": 0.2970869468534579,
+      "share_of_teacher": 0.027965001883869887,
+      "distance_mean": 0.14231868088245392,
+      "distance_median": 0.13127274811267853,
+      "code_mse": 1.2237905263900757,
+      "cosine": 0.3539330065250397,
+      "chance_mse": 1.7179911136627197,
+      "chance_cosine": 0.09971563518047333,
+      "mean_mse": 0.9749956130981445
+     },
+     "0.25-0.5": {
+      "pairs": 84,
+      "share_of_student": 0.018679119412941963,
+      "share_of_teacher": 0.0017582785615606815,
+      "distance_mean": 0.30140790343284607,
+      "distance_median": 0.2895078659057617,
+      "code_mse": 1.2426732778549194,
+      "cosine": 0.3570105731487274,
+      "chance_mse": 1.6604887247085571,
+      "chance_cosine": 0.1473219096660614,
+      "mean_mse": 1.0003743171691895
+     }
+    }
+   }
+  }
+ }
+}

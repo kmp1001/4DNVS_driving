@@ -1,0 +1,115 @@
+[
+ {
+  "static": {
+   "teacher_occupied": 73617,
+   "mean_baseline": 0.964468240737915,
+   "centre_offset_m": 0.0907188355922699,
+   "current_share_of_teacher": 0.0582338310778141,
+   "current_code_mse": 0.7219234108924866,
+   "current_offset_m": 0.10310524702072144,
+   "current_baseline_same_voxels": 1.0615359544754028,
+   "current_voxels_teacher_free_share": 0.1529342085123062,
+   "history_share_of_teacher": 0.028947118669748306,
+   "history_code_mse": 0.5826551914215088,
+   "history_offset_m": 0.09326256811618805,
+   "history_baseline_same_voxels": 1.1124956607818604,
+   "history_voxels_teacher_free_share": 0.061646852642297745
+  },
+  "object": {
+   "teacher_occupied": 13512,
+   "mean_baseline": 0.7562210559844971,
+   "centre_offset_m": 0.08491703122854233,
+   "current_share_of_teacher": 0.050177618861198425,
+   "current_code_mse": 0.8931002616882324,
+   "current_offset_m": 0.0940273106098175,
+   "current_baseline_same_voxels": 0.9178509712219238,
+   "current_voxels_teacher_free_share": 0.01881331391632557,
+   "history_share_of_teacher": 0.07682060450315475,
+   "history_code_mse": 1.2496311664581299,
+   "history_offset_m": 0.11412651091814041,
+   "history_baseline_same_voxels": 0.9336801767349243,
+   "history_voxels_teacher_free_share": 0.006698564626276493
+  }
+ },
+ {
+  "static": {
+   "teacher_occupied": 29520,
+   "mean_baseline": 0.8036225438117981,
+   "centre_offset_m": 0.10888314247131348,
+   "current_share_of_teacher": 0.04054877907037735,
+   "current_code_mse": 1.2898129224777222,
+   "current_offset_m": 0.14842917025089264,
+   "current_baseline_same_voxels": 1.139643669128418,
+   "current_voxels_teacher_free_share": 0.10067618638277054,
+   "history_share_of_teacher": 0.035501353442668915,
+   "history_code_mse": 0.8041294813156128,
+   "history_offset_m": 0.14208942651748657,
+   "history_baseline_same_voxels": 0.7756571173667908,
+   "history_voxels_teacher_free_share": 0.026926647871732712
+  },
+  "object": {
+   "teacher_occupied": 6809,
+   "mean_baseline": 1.1581640243530273,
+   "centre_offset_m": 0.09352073818445206,
+   "current_share_of_teacher": 0.02863856591284275,
+   "current_code_mse": 0.5142043232917786,
+   "current_offset_m": 0.09323679655790329,
+   "current_baseline_same_voxels": 0.8800063133239746,
+   "current_voxels_teacher_free_share": 0.0,
+   "history_share_of_teacher": 0.008224409073591232,
+   "history_code_mse": 0.69666987657547,
+   "history_offset_m": 0.11565695703029633,
+   "history_baseline_same_voxels": 1.0018784999847412,
+   "history_voxels_teacher_free_share": 0.0
+  }
+ },
+ {
+  "static": {
+   "teacher_occupied": 51703,
+   "mean_baseline": 1.0149877071380615,
+   "centre_offset_m": 0.09865383058786392,
+   "current_share_of_teacher": 0.06984120607376099,
+   "current_code_mse": 0.9722200036048889,
+   "current_offset_m": 0.11415135860443115,
+   "current_baseline_same_voxels": 1.2031489610671997,
+   "current_voxels_teacher_free_share": 0.2970605492591858,
+   "history_share_of_teacher": 0.0007156257634051144,
+   "history_code_mse": 1.4180655479431152,
+   "history_offset_m": 0.149870365858078,
+   "history_baseline_same_voxels": 1.3788923025131226,
+   "history_voxels_teacher_free_share": 0.6574074029922485
+  }
+ },
+ {
+  "static": {
+   "teacher_occupied": 62796,
+   "mean_baseline": 0.965417742729187,
+   "centre_offset_m": 0.092631496489048,
+   "current_share_of_teacher": 0.09739474207162857,
+   "current_code_mse": 0.9973326325416565,
+   "current_offset_m": 0.1152479499578476,
+   "current_baseline_same_voxels": 1.0341681241989136,
+   "current_voxels_teacher_free_share": 0.05777230113744736,
+   "history_share_of_teacher": 0.00793044175952673,
+   "history_code_mse": 1.480955719947815,
+   "history_offset_m": 0.14535818994045258,
+   "history_baseline_same_voxels": 1.2979785203933716,
+   "history_voxels_teacher_free_share": 0.23384615778923035
+  },
+  "object": {
+   "teacher_occupied": 1251,
+   "mean_baseline": 0.9067445397377014,
+   "centre_offset_m": 0.0872507318854332,
+   "current_share_of_teacher": 0.35571542382240295,
+   "current_code_mse": 1.0551352500915527,
+   "current_offset_m": 0.08858056366443634,
+   "current_baseline_same_voxels": 0.874127984046936,
+   "current_voxels_teacher_free_share": 0.0066964291036129,
+   "history_share_of_teacher": 0.012789768166840076,
+   "history_code_mse": 1.5061728954315186,
+   "history_offset_m": 0.10947771370410919,
+   "history_baseline_same_voxels": 0.910735547542572,
+   "history_voxels_teacher_free_share": 0.05882352963089943
+  }
+ }
+]

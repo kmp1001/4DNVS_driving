@@ -4,9 +4,12 @@ Code only: no data, weights or caches. The files are copies from the working tre
 other through the original directory layout (path constants at the top of the scripts), so this layout is not runnable as is.
 The DGGT source and the nuScenes data are not included.
 
-**Status** (2026-11-29): the single full-condition model is training (2 GPUs, 10k steps). Per-branch losses and
-normalisation, silhouette loss and the distance-aware teacher are in; `00_IMPLEMENTATION_STAGE9.md` describes this version
-and lists the pre-training check results, including what did not pass.
+**Status** (2026-11-29): formal training was stopped at step 1000 (generation does not recover the observed evidence);
+the checkpoints are kept and no further training is running. Diagnostics D1-D4 (`5_checks_eval/diag_gen.py`,
+`diag_anchor.py`) and E1-E3 (`diag_e.py`: teacher / student correspondence, direct prediction vs sampling,
+evidence-preserving completion oracle) are done; the report with negative results and an Evidence-preserving Scene
+Completion proposal (proposal only, not implemented) is `7_results/REPORT_E.md`. The overfit sample selection in
+`train_flow.py` was fixed (no retraining since). `00_IMPLEMENTATION_STAGE9.md` describes the trained version.
 
 | folder | content |
 |---|---|
@@ -16,3 +19,4 @@ and lists the pre-training check results, including what did not pass.
 | `3_dependencies` | earlier-stage modules imported by the above (file name prefix = original folder); `arcline_path_utils` is from nuScenes devkit 1.1.11 |
 | `4_upstream_inputs` | scripts that produced the training inputs (feature cache, encoder / PCA, earlier object decoder) |
 | `5_checks_eval` | functional checks, benchmarks, teacher comparison, evaluation |
+| `7_results` | diagnostic report and metric JSON files (no images, data or weights) |

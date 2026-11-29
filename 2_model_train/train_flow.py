@@ -130,7 +130,8 @@ if __name__ == '__main__':
         rng = np.random.default_rng([rank, step])
         t_data = time.time()
         if fixed:
-            samples = [fixed[((step * world + rank) * A.batch + b) % len(fixed)] for b in range(A.batch)]
+            # drawn independently of the render-step cycle (a fixed index pattern gave some samples no rendering loss)
+            samples = [fixed[np.random.default_rng([7, step, rank, b]).integers(len(fixed))] for b in range(A.batch)]
         else:
             samples = [make_sample(data, train_pairs[rng.integers(len(train_pairs))], [rank, step, b], norm, render_step) for b in range(A.batch)]
         t_data = time.time() - t_data
