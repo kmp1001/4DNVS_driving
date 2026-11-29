@@ -80,9 +80,11 @@ def teacher_tokens(t):
 def diffusion_scene(dec, s, result, norm, threshold):
     parts, obj = support_gaussians(dec, s, result, norm, threshold)
     sup = {}
-    for key, lo, shape, y, occ in [('static', s['lo'], s['shape'], result['y'], result['occ'])] + \
-            [(o['inst'], o['lo'], o['shape'], y, occ) for o, (y, occ) in zip(s['objects'], result['objects'])]:
+    for key, lo, shape, y, occ, valid in [('static', s['lo'], s['shape'], result['y'], result['occ'], None)] + \
+            [(o['inst'], o['lo'], o['shape'], y, occ, o['valid']) for o, (y, occ) in zip(s['objects'], result['objects'])]:
         keep = torch.sigmoid(occ.reshape(-1)) >= threshold
+        if valid is not None:
+            keep &= valid.reshape(-1)
         centres = grid_centres(lo, shape)
         sup[key] = (torch.floor(centres[keep] / VOX).long(), predicted_tokens(y.reshape(-1, Y_C)[keep], centres[keep], norm)[1])
     return parts, obj, sup
@@ -102,9 +104,9 @@ def region_masks(data, k, s, target):
     seen_past[vv, uu] = visibility_votes(X, tup(past))[0] >= 1
     for o in s['objects']:
         i = o['inst']
-        if i not in target['own']['owned']:
+        if i not in target['vehicles']:
             continue
-        vv, uu = target['own']['owned'][i].nonzero(as_tuple=True)
+        vv, uu = target['vehicles'][i].nonzero(as_tuple=True)
         R, c = target['poses'][i]
         p = (unproject_pixels(vv, uu, D[vv, uu], w2c, K) - c) @ R
         seen_cur[vv, uu] = object_votes(p, object_posed_views(data, i, cur))[0] >= 1
@@ -246,8 +248,8 @@ def main(A):
                 r, scenes[name] = completed(model, dec, s, norm, threshold, hash_seed(scene, k), h, m, preserve=A.preserve)
                 cost[f'{name}_sample_s'] = time.time() - t0
                 flips[name] = boundary_flips(torch.sigmoid(r['occ']) >= threshold)
-            for name, path in [('teacher_chunk', f'{CACHE}/teacher/{scene}_chunk{k}.pt'), ('teacher_global', f'{CACHE}/teacher/{scene}_global.pt')]:
-                scenes[name] = token_scene(dec, s, *teacher_tokens(torch.load(path)))
+            for name, scope in [('teacher_chunk', f'chunk{k}'), ('teacher_global', 'global')]:
+                scenes[name] = token_scene(dec, s, *teacher_tokens(load_teacher(scene, scope)))
             boxes = boxes_of_chunk(data, k)
             views = defaultdict(list)
             per_target = []
@@ -355,8 +357,9 @@ def rollout(A):
             memory.write(memory.static, grid_index(a['lo'], a['shape']), ra['y'].reshape(-1, Y_C), (torch.sigmoid(ra['occ']) >= threshold).reshape(-1),
                          real_voxels(a['current'], a['history']))
             for o, (y, occ) in zip(a['objects'], ra['objects']):
-                memory.write(memory.objects.setdefault(o['inst'], {}), grid_index(o['lo'], o['shape']), y.reshape(-1, Y_C),
-                             (torch.sigmoid(occ) >= threshold).reshape(-1), real_voxels(o['current'], o['history']))
+                v = o['valid'].reshape(-1)                      # padding voxels are never stored
+                memory.write(memory.objects.setdefault(o['inst'], {}), grid_index(o['lo'], o['shape'])[v], y.reshape(-1, Y_C)[v],
+                             (torch.sigmoid(occ) >= threshold).reshape(-1)[v], real_voxels(o['current'], o['history'])[v])
             b = assemble(data, k + 1, None, norm, lo=ego_domain(data.sc, k + 1))
 
             def known(store, lo, shape, cur, his):

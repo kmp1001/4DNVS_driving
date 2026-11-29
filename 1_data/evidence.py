@@ -55,12 +55,12 @@ def object_frame_views(sc, i, views):
     return out
 
 
-def object_votes(X, posed, half=0.0):
+def object_votes(X, posed, half=0.0, veto_max=None):
     """visibility_votes for object-frame points: each view sees them at the object's pose of that view's time."""
     surface = torch.zeros(len(X), dtype=torch.int16, device='cuda')
     front = torch.zeros_like(surface)
     for v, R, centre in posed:
-        s, f = visibility_votes(X @ R.T + centre, [(v['w2c'], v['K'], v['depth'], v['valid'])], half)
+        s, f = visibility_votes(X @ R.T + centre, [(v['w2c'], v['K'], v['depth'], v['valid'])], half, veto_max)
         surface += s
         front += f
     return surface, front
@@ -72,8 +72,10 @@ def in_grid(idx, lo, shape):
 
 
 @torch.no_grad()
-def build_bank(sc, g0, mu, V):
-    """evidence bank of one scene: per chunk the G0 tokens of the mono views, never merged across chunks."""
+def build_bank(sc, what, encoder, mu, V):
+    """evidence bank of one scene from the mono views, per chunk, never merged across chunks.
+    what = 'static' (encoder: frozen G0) -> {static tokens, views, sizes};
+    what = 'object' (encoder: the vehicle ObjectModel) -> {objects {instance: tokens}, sizes, repr}."""
     sizes = vehicle_sizes(sc)
     static, objects, views_out = [], {}, {}
     for k in sorted(sc.chunks):
@@ -89,27 +91,31 @@ def build_bank(sc, g0, mu, V):
             for i, p in o.items():
                 p['avg'] = dict(dist=p['z'], dir=p['dir'], time=torch.full_like(p['z'], view['time']))
                 oparts.setdefault(i, []).append(p)
-        e = encode_points(g0, parts)
-        code, off = codes(e['z'], e['anchor'], e['idx'], mu, V)
-        surface, front = visibility_votes(e['anchor'], [(v['w2c'], v['K'], v['depth'], v['valid']) for v in views])
-        static.append(dict(chunk=torch.full((len(code),), k), idx=e['idx'].int(), code=code, off=off, anchor=e['anchor'], count=e['count'],
-                           ncons=surface, nviol=front, **e['avg']))
-        for i, ps in oparts.items():
-            lo, shape = object_grid(sizes[i])
-            e = encode_points(g0, ps)
-            keep = in_grid(e['idx'], lo, shape)
-            if not keep.any():
-                continue
+        if what == 'static':
+            e = encode_points(encoder, parts)
             code, off = codes(e['z'], e['anchor'], e['idx'], mu, V)
-            surface, front = object_votes(e['anchor'], object_frame_views(sc, i, views))
-            rec = dict(chunk=torch.full((len(code),), k), idx=e['idx'].int(), code=code, off=off, anchor=e['anchor'], count=e['count'],
-                       ncons=surface, nviol=front, **e['avg'])
-            objects.setdefault(i, []).append({n: x[keep.to(x.device)] for n, x in rec.items()})
-        views_out[k] = [dict(t=v['t'], c=v['c'], time=v['time'], w2c=v['w2c'].cpu(), K=v['K'].cpu(), depth=v['depth'].cpu(),
-                             valid=v['valid'].cpu()) for v in views]
-        print(sc.name, 'chunk', k, 'static tokens', len(static[-1]['idx']), 'vehicles', len(oparts), flush=True)
+            surface, front = visibility_votes(e['anchor'], [(v['w2c'], v['K'], v['depth'], v['valid']) for v in views])
+            static.append(dict(chunk=torch.full((len(code),), k), idx=e['idx'].int(), code=code, off=off, anchor=e['anchor'], count=e['count'],
+                               ncons=surface, nviol=front, **e['avg']))
+            views_out[k] = [dict(t=v['t'], c=v['c'], time=v['time'], w2c=v['w2c'].cpu(), K=v['K'].cpu(), depth=v['depth'].cpu(),
+                                 valid=v['valid'].cpu()) for v in views]
+        else:
+            for i, ps in oparts.items():
+                lo, shape = object_grid(sizes[i])
+                e = encode_object(encoder, ps)
+                keep = in_grid(e['idx'], lo, shape)
+                if not keep.any():
+                    continue
+                code, off = codes(e['z'], e['anchor'], e['idx'], mu, V)
+                surface, front = object_votes(e['anchor'], object_frame_views(sc, i, views))
+                rec = dict(chunk=torch.full((len(code),), k), idx=e['idx'].int(), code=code, off=off, anchor=e['anchor'], count=e['count'],
+                           ncons=surface, nviol=front, **e['avg'])
+                objects.setdefault(i, []).append({n: x[keep.to(x.device)] for n, x in rec.items()})
+        print(sc.name, 'chunk', k, what, len(static[-1]['idx']) if what == 'static' else f'vehicles {len(oparts)}', flush=True)
     cat = lambda rs: {n: torch.cat([r[n].cpu() for r in rs]) for n in rs[0]}
-    return dict(static=cat(static), objects={i: cat(r) for i, r in objects.items()}, views=views_out, sizes=sizes)
+    if what == 'static':
+        return dict(static=cat(static), views=views_out, sizes=sizes)
+    return dict(objects={i: cat(r) for i, r in objects.items()}, sizes=sizes, repr=OBJ_TAG)
 
 
 # ------------------------------------------------------------------------------------------------- retrieval
@@ -133,26 +139,29 @@ def best_per_voxel(key, priorities):
 
 def retrieve(tokens, k, lo, shape, votes):
     """tokens of one bank (static, or one object; on the GPU), current chunk k, grid [lo, lo + shape).
-    votes(anchors) -> (surface, front) against the CURRENT chunk's observed depth.
+    votes(anchors, veto_max) -> (surface, eligible see-through) against the CURRENT chunk's observed depth.
     current: the chunk's own tokens inside the grid.
-    history: all earlier chunks, grid + 1 voxel halo, positions unchanged: drop invalid; drop geometric conflicts
-    (seen through by the current observation: front >= 1 and front > surface); per voxel keep the best by
-    current-view consistency (surface - front), own consistency (ncons - nviol), log2 observation count, observation
+    history: all earlier chunks, grid + 1 voxel halo, positions unchanged: drop invalid; drop geometric conflicts with
+    distance-aware evidence: a current view may veto a history token only if it sees it at a depth <= 1.25 x the token's
+    own source depth, and the token is dropped only if the eligible see-through views are >= 2 AND >= 2 x the supporting
+    evidence (its own source + the current views that see it on a surface). Per voxel keep the best by current-view
+    support (surface - eligible see-through), own consistency (ncons - nviol), log2 observation count, observation
     distance (5 m bins, nearer), recency.  -> (current, history, statistics)."""
     idx = tokens['idx'].long()
     cur = (tokens['chunk'] == k) & in_grid(idx, lo, shape)
     halo = (tokens['chunk'] < k) & in_grid(idx, lo - 1, shape + 2)
     current = {n: x[cur] for n, x in tokens.items()}
     h = {n: x[halo] for n, x in tokens.items()}
-    stats = dict(candidates=int(halo.sum()), invalid=0, conflicts=0, selected=0)
+    stats = dict(candidates=int(halo.sum()), invalid=0, conflicts=0, contested=0, selected=0)
     if not stats['candidates']:
         return current, h, stats
     valid = (h['count'] >= 1) & torch.isfinite(h['code']).all(1)
     stats['invalid'] = int((~valid).sum())
     h = {n: x[valid] for n, x in h.items()}
-    surface, front = votes(h['anchor'])
-    conflict = (front >= 1) & (front > surface)
+    surface, front = votes(h['anchor'], VETO * h['dist'])
+    conflict = (front >= 2) & (front >= 2 * (surface + 1))
     stats['conflicts'] = int(conflict.sum())
+    stats['contested'] = int(((front >= 1) & ~conflict).sum())
     h = {n: x[~conflict] for n, x in h.items()}
     support = (surface - front)[~conflict]
     pick = best_per_voxel(flat_key(h['idx'], lo - 1, shape + 2),

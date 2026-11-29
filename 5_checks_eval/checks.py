@@ -8,9 +8,11 @@
   python checks.py coverage scenes...     share of side / rear target pixels inside candidate domains
   python checks.py sanity  --ckpt C --samples results/sanity/overfit_samples.json --norm N    sampling from pure noise
 Results: results/checks/<name>.json"""
-import argparse, json, os, time
+import argparse, hashlib, json, os, time
 from torchvision.utils import save_image
 from evaluate import *
+from train_flow import grad_norms
+from quick_eval import all_targets, eval_item, summary, table
 
 OUT = f'{S9}/results/checks'
 
@@ -67,7 +69,7 @@ def check_retrieval(A):
     norm = load_norm(A.norm)
     out = {}
     for scene in A.scenes:
-        data = SceneData(scene)
+        data = SceneData(scene, vehicles=False)
         tot = defaultdict(int)
         seconds = []
         for k in data.chunks:
@@ -84,18 +86,19 @@ def check_retrieval(A):
                 if len(h['idx']):
                     key = flat_key(h['idx'], lo - 1, shape + 2)
                     assert len(torch.unique(key)) == len(key), 'one history candidate per voxel'
-                    s, f = visibility_votes(h['anchor'], data.obs([k]))
-                    assert not bool(((f >= 1) & (f > s)).any()), 'a conflicting token survived'
+                    s, f = visibility_votes(h['anchor'], data.obs([k]), veto_max=VETO * h['dist'])
+                    assert not bool(((f >= 2) & (f >= 2 * (s + 1))).any()), 'a conflicting token survived'
                 for key in ev['stats']:
                     tot[key] += ev['stats'][key]
                 tot['current_tokens'] += len(c['idx'])
-                label, y = static_labels(data.teacher, lo, shape)
+                label = static_labels(data.teacher, lo, shape)[0] if data.teacher else None
                 cur_p = cur[..., K_PCA + 3].reshape(-1) > 0
                 his_p = his[..., K_PCA + 3].reshape(-1) > 0
                 for name, m in [('current', cur_p), ('history_only', his_p & ~cur_p), ('no_evidence', ~his_p & ~cur_p)]:
                     tot[f'{name}_voxels'] += int(m.sum())
-                    tot[f'{name}_teacher_occupied'] += int((m & (label == 1)).sum())
-                    tot[f'{name}_teacher_free'] += int((m & (label == 0)).sum())
+                    if label is not None:
+                        tot[f'{name}_teacher_occupied'] += int((m & (label == 1)).sum())
+                        tot[f'{name}_teacher_free'] += int((m & (label == 0)).sum())
         rec = dict(tot)
         rec['conflict_share_of_candidates'] = tot['conflicts'] / max(tot['candidates'], 1)
         for name in ['current', 'history_only', 'no_evidence']:
@@ -219,30 +222,33 @@ def bench_sample(model, dec, M, data, k, norm, shape, use_checkpoint, repeats=3)
     return r, full
 
 
-def grad_norms(model, dec, M, s, norm):
-    """gradient norm of every loss term with respect to the DiT parameters (basis of lambda_render)."""
-    out = {}
-    for t in [0.6, 0.9]:
-        gen = torch.Generator('cuda').manual_seed(0)
-        r = forward_losses(model, dec, M, [s], norm, np.random.default_rng(0), gen, True, drop=0.0, t_fixed=t)
-        params = [p for p in model.parameters()]
-        out[f't{t}'] = {}
-        for name in ['fm', 'occ', 'render']:
-            g = torch.autograd.grad(r[name], params, retain_graph=True, allow_unused=True)
-            out[f't{t}'][name] = dict(loss=float(r[name]), grad_norm=float(torch.cat([x.flatten() for x in g if x is not None]).norm()))
-    return out
-
-
 def check_bench(A):
+    """step time and memory of the FINAL domain: assembly, DiT, decoder, renderer, a full optimisation step (AdamW state
+    included) without and with rendering; memory of the loaded scene data."""
     norm = load_norm(A.norm)
-    data, dec, M = SceneData(A.scenes[0]), Decoders(), Metrics()
+    base = torch.cuda.memory_allocated()
+    data = SceneData(A.scenes[0])
+    scene_gb = (torch.cuda.memory_allocated() - base) / 2**30
+    dec, M = Decoders(), Metrics()
     model = load_model(A.ckpt).requires_grad_(True).train() if A.ckpt else build_model()
     k = data.chunks[len(data.chunks) // 2]
     r, s = bench_sample(model, dec, M, data, k, norm, DOMAIN, False)
-    r['gpu'] = torch.cuda.get_device_name()
-    r['scene_chunk'] = [A.scenes[0], k]
-    r['grad_norms'] = grad_norms(model, dec, M, s, norm)
-    r['trained_checkpoint'] = A.ckpt
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=0.0, fused=True)
+    for n in range(8):
+        render_step = n % 4 == 3
+        def step():
+            sample_, = [assemble(data, k, np.random.default_rng(n), norm, DOMAIN, render=render_step)]
+            out = forward_losses(model, dec, M, [sample_], norm, np.random.default_rng(n), torch.Generator('cuda').manual_seed(n), render_step)
+            opt.zero_grad(set_to_none=True)
+            (out['fm'] + out['occ'] + (LAMBDA_RENDER * out['render'] if render_step else 0)).backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            return sample_
+        smp, t = timed(step)
+        r.setdefault('optimiser_step_render' if render_step else 'optimiser_step_plain', []).append(
+            dict(t, objects=len(smp['objects']), object_tokens=sum(int(o['shape'].prod()) // 8 for o in smp['objects'])))
+    r.update(gpu=torch.cuda.get_device_name(), scene_chunk=[A.scenes[0], k], loaded_scene_gb=scene_gb, trained_checkpoint=A.ckpt,
+             grad_norms=grad_norms(model, dec, M, assemble(data, k, np.random.default_rng(0), norm, DOMAIN, render=True), norm))
     dump('bench_ckpt' if A.ckpt else 'bench', r)
 
 
@@ -269,20 +275,20 @@ def check_domain(A):
 def check_coverage(A):
     """per camera: share of the valid multi-view depth pixels (not sky, < 80 m) whose 3D point lies in the domain placed
     `forward` m ahead of the ego; 'xy' ignores the height limit."""
-    sizes_ = [(64, 64, 16), (96, 96, 16), (128, 128, 16), (128, 128, 32), (192, 192, 32)]
+    sizes_ = [(64, 64, 16), (96, 96, 16), (128, 128, 16), (192, 192, 16), (192, 192, 32)]
     acc = defaultdict(lambda: np.zeros(3))
     for scene in A.scenes:
         sc = Scene6(scene)
         for k in sorted(sc.chunks):
             for g in ['front', 'back']:
-                G = torch.load(f'{ROOT}/{scene}/c{k}/{g}.pt', mmap=True)
+                G = torch.load(f'{RT}/{scene}/c{k}/mv.pt', mmap=True)[g]
                 for j, (t, c) in enumerate(G['views']):
                     w2c, K = sc.cam(t, c)
                     D = metric_depth(G, j)
                     vv, uu = ((D < 80) & (sc.seg(t, c).cuda() != SEG_SKY)).nonzero(as_tuple=True)
                     X = unproject_pixels(vv[::7], uu[::7], D[vv, uu][::7], w2c, K)
                     for shape in sizes_:
-                        for forward in [0.0, 8.0]:
+                        for forward in [0.0, 4.0, 8.0]:       # 4 m = evaluation domain
                             lo = ego_domain(sc, k, shape, forward)
                             a, b = lo.cuda() * VOX, (lo + torch.tensor(shape)).cuda() * VOX
                             xy = ((X[:, :2] >= a[:2]) & (X[:, :2] < b[:2])).all(1)
@@ -298,62 +304,145 @@ CAM_NAMES = ['front', 'front_left', 'front_right', 'back_left', 'back_right', 'b
 
 
 def check_sanity(A):
-    """the overfit checkpoint sampled from PURE NOISE on its own training samples, compared with teacher labels, the
-    trivial predictors and the current evidence."""
+    """the overfit checkpoint sampled from PURE NOISE on its own training samples (same domains), all cameras: quick_eval
+    metrics and structure statistics, plus occupancy / feature errors against the teacher labels."""
     norm, model, dec, M = load_norm(A.norm), load_model(A.ckpt), Decoders(), Metrics()
-    out = dict(ckpt=A.ckpt, samples=[])
     os.makedirs(f'{OUT}/sanity', exist_ok=True)
-    cache = {}
+    cache, items, errors = {}, [], []
     for n, p in enumerate(json.load(open(A.samples))):
         data = cache.setdefault(p['scene'], SceneData(p['scene']))
-        s = assemble(data, p['chunk'], np.random.default_rng(p['seed']), norm, render=True)
-        t0 = time.time()
+        s = all_targets(data, assemble(data, p['chunk'], np.random.default_rng(p['seed']), norm, render=True))
+        items.append(eval_item(model, dec, M, data, s, norm, 100 + n, f'{OUT}/sanity/sample{n}'))
         r = sample(model, [s], norm, 100 + n)[0]
-        torch.cuda.synchronize()
-        rec = dict(scene=p['scene'], chunk=p['chunk'], sample_seconds=time.time() - t0)
-        grids = [('static', s['label'], s['y'], r['y'], r['occ'])] + \
-            [(f"vehicle{o['inst']}", o['label'], o['y'], y, occ) for o, (y, occ) in zip(s['objects'], r['objects'])]
+        rec = dict(scene=p['scene'], chunk=p['chunk'])
+        grids = [(s['label'], s['y'], r['y'], r['occ'])] + [(o['label'], o['y'], y, occ) for o, (y, occ) in zip(s['objects'], r['objects'])]
         for part, sel in [('static', grids[:1]), ('vehicles', grids[1:])]:
             if not sel:
                 continue
-            label = torch.cat([g[1].reshape(-1) for g in sel])
-            target = torch.cat([clean_target(g[1], g[2], norm).reshape(-1, Y_C) for g in sel])
-            raw = torch.cat([g[2].reshape(-1, Y_C) for g in sel])
-            pred = torch.cat([g[3].reshape(-1, Y_C) for g in sel])
-            occ = torch.cat([g[4].reshape(-1) for g in sel]) > 0
+            label = torch.cat([g[0].reshape(-1) for g in sel])
+            target = torch.cat([clean_target(g[0], g[1], norm).reshape(-1, Y_C) for g in sel])
+            raw = torch.cat([g[1].reshape(-1, Y_C) for g in sel])
+            pred = torch.cat([g[2].reshape(-1, Y_C) for g in sel])
+            occ = torch.cat([g[3].reshape(-1) for g in sel]) > 0
             o, f = label == 1, label == 0
             if not o.any():
                 continue
             offset = (pred * norm['y_std'] + norm['y_mean'])[:, :3].clamp(-0.5, 0.5)
-            rec[part] = dict(occupied=int(o.sum()), free=int(f.sum()), precision=float((occ & o).sum() / (occ & (o | f)).sum().clamp(min=1)),
-                             recall=float((occ & o).sum() / o.sum()), predicted_share_unknown=float(occ[label < 0].float().mean()),
-                             all_occupied_precision=float(o.sum() / (o | f).sum()),
-                             code_mse=float((pred - target)[o][:, 3:].pow(2).mean()), code_mse_mean_predictor=float(target[o][:, 3:].pow(2).mean()),
-                             offset_error_m=float(((offset - raw[:, :3])[o] * VOX).norm(dim=1).mean()),
+            rec[part] = dict(precision=float((occ & o).sum() / (occ & (o | f)).sum().clamp(min=1)), recall=float((occ & o).sum() / o.sum()),
+                             all_occupied_precision=float(o.sum() / (o | f).sum()), code_mse=float((pred - target)[o][:, 3:].pow(2).mean()),
+                             code_mse_mean_predictor=float(target[o][:, 3:].pow(2).mean()), offset_error_m=float(((offset - raw[:, :3])[o] * VOX).norm(dim=1).mean()),
                              offset_error_centre_m=float((raw[o, :3] * VOX).norm(dim=1).mean()))
-        ids = [x['inst'] for x in s['objects']]
-        ctx = context_gaussians(dec, s['context'])
-        parts, obj = support_gaussians(dec, s, r, norm, 0.5)
-        methods = dict(sampled=(parts, obj), mono=token_scene(dec, s, s['evidence']['current'], {x['inst']: x['tokens']['current'] for x in s['objects']})[:2],
-                       teacher=token_scene(dec, s, *teacher_tokens(data.teacher))[:2], context_only=([], {}))
-        images, rows = [], defaultdict(list)
-        for target in s['targets']:
-            for name, (a, b) in methods.items():
-                img, depth, alpha, veh = render_method(dec, s, a, b, ctx, target)
-                m = image_metrics(M, s, target, dict(all=target['mask'], vehicle=target['vehicle_mask']), img, depth, alpha, veh)
-                rows[name].append(m['all'])
-                images.append(torch.where(target['mask'][None], img, img * 0.35))
-            images.append(target['image'])
-        rec['render'] = {name: {key: float(np.mean([x[key] for x in v if key in x])) for key in ['psnr', 'lpips', 'coverage', 'absrel']} for name, v in rows.items()}
-        if images:
-            save_image(torch.stack(images), f'{OUT}/sanity/sample{n}.png', nrow=len(methods) + 1)
-        out['samples'].append(rec)
-    dump('sanity', out)
+        errors.append(rec)
+    res = dict(ckpt=A.ckpt, errors=errors, summary=summary(items), items=items)
+    json.dump(res, open(f'{OUT}/sanity.json', 'w'))
+    print(json.dumps(errors, indent=1))
+    print(table(res['summary']))
+
+
+def check_repr(A):
+    """every vehicle cache carries the frozen representation: tag, written after the frozen weights, and two scenes
+    re-encoded with the frozen model give the stored codes."""
+    frozen = os.path.getmtime(OBJ_WEIGHTS)
+    out = dict(weights=OBJ_WEIGHTS, sha256=open(f'{os.path.dirname(OBJ_WEIGHTS)}/sha256.txt').read().split()[0], tag=OBJ_TAG)
+    now = hashlib.sha256(open(OBJ_WEIGHTS, 'rb').read()).hexdigest()
+    assert now == out['sha256'], 'frozen weights changed'
+    scenes = scene_names('train') + scene_names('val')
+    for kind, path in [('evidence', lambda s: f'{CACHE}/evidence_obj_{OBJ_TAG}/{s}.pt'), ('teacher', lambda s: teacher_files(s)[1])]:
+        for s in scenes:
+            d = torch.load(path(s))
+            assert d['repr'] == OBJ_TAG and os.path.getmtime(path(s)) > frozen, path(s)
+        out[kind] = dict(scenes=len(scenes), all_tagged_and_newer_than_weights=True)
+    model, (mu, V) = load_object_model(OBJ_WEIGHTS).eval().requires_grad_(False), pca16()
+    for s in A.scenes or ['nus_0525', 'nus_0420']:
+        new = build_bank(Scene6(s), 'object', model, mu, V)['objects']
+        old = torch.load(f'{CACHE}/evidence_obj_{OBJ_TAG}/{s}.pt')['objects']
+        assert new.keys() == old.keys()
+        diff = torch.cat([(new[i]['code'] - old[i]['code']).abs().amax(1) for i in new])
+        out[f'reencoded_{s}'] = dict(tokens=len(diff), max_code_difference=float(diff.max()), share_over_1e_3=float((diff > 1e-3).float().mean()))
+    dump('repr', out)
+
+
+@torch.no_grad()
+def check_token_noise(A):
+    """effect of the run-to-run floating point differences on rendering: the stored static teacher against a second
+    build of it (consistency root), same domain / targets."""
+    dec, M = Decoders(None), Metrics()
+    out = {}
+    for scene in A.scenes or ['nus_0315', 'nus_0525']:
+        data = SceneData(scene, vehicles=False)
+        a = torch.load(teacher_files(scene)[0])['static']
+        b = torch.load(f'/fs/nexus-scratch/jlin1219/dggt_s9_consistency/teacher_v2/{scene}_global.pt')['static']
+        rows = []
+        for k in data.chunks:
+            lo, shape = ego_domain(data.sc, k), torch.tensor(DOMAIN)
+            s = dict(lo=lo, shape=shape, objects=[], context=context_tokens(data, k, lo, shape, []))
+            ctx = context_gaussians(dec, s['context'])
+            parts = [token_scene(dec, s, {x: t[x].cuda() for x in ('idx', 'code', 'anchor')}, {})[0] for t in (a, b)]
+            for t in data.sc.chunks[k]:
+                for c in range(6):
+                    target = render_target(data, k, t, c, lo, shape, [])
+                    if int(target['mask'].sum()) < 500:
+                        continue
+                    r = [render_method(dec, s, p, {}, ctx, target) for p in parts]
+                    m = [image_metrics(M, s, target, dict(all=target['mask']), *x)['all'] for x in r]
+                    d = (r[0][0] - r[1][0]).abs().amax(0)[target['mask']]
+                    rows.append(dict(max_pixel_difference=float(d.max()), share_pixels_over_2_255=float((d > 2 / 255).float().mean()),
+                                     psnr_difference=abs(m[0]['psnr'] - m[1]['psnr']), lpips_difference=abs(m[0]['lpips'] - m[1]['lpips'])))
+        out[scene] = dict(targets=len(rows), **{f'{n}_{k}': float(f([r[k] for r in rows])) for k in rows[0] for n, f in [('mean', np.mean), ('max', np.max)]})
+    dump('token_noise', out)
+
+
+def check_audit(A):
+    """the required corrections, tested on one real training sample."""
+    norm = load_norm(A.norm)
+    data = SceneData(A.scenes[0])
+    k = data.chunks[-1]
+    s = assemble(data, k, np.random.default_rng(0), norm, render=True)
+    g = torch.Generator('cuda').manual_seed(0)
+    out = {}
+    label = s['label']
+    yt, v = noisy_state(label, s['y'], torch.tensor(1.0, device='cuda'), norm, g)
+    out['unknown_state_at_t1_is_null'] = bool((yt[label == -1] == 0).all()) and bool((yt[label == 0] == 0).all())
+    rng = np.random.default_rng(0)
+    ts = np.array([sample_t(n % RENDER_EVERY == RENDER_EVERY - 1, rng) for n in range(400000)])
+    out['t'] = dict(share_zero=float((ts == 0).mean()), mean_of_rest=float(ts[ts > 0].mean()), share_rest_below_half=float((ts[ts > 0] < 0.5).mean()),
+                    render_step_min=float(ts[RENDER_EVERY - 1::RENDER_EVERY].min()))
+    pads, supervised = 0, 0
+    for o in s['objects']:
+        pad = o['label'] == PADDING
+        st, _ = noisy_state(o['label'], o['y'], torch.tensor(0.3, device='cuda'), norm, g)
+        assert bool((pad == ~o['valid']).all()) and bool((st[pad] == 0).all())
+        pads += int(pad.sum()); supervised += int(((o['label'] >= 0) & pad).sum())
+    out['padding'] = dict(voxels=pads, supervised=supervised, noisy_state_zero=True)
+    labels = torch.cat([s['label'].reshape(-1)] + [o['label'].reshape(-1) for o in s['objects']])
+    weights = torch.cat([s['weight'].reshape(-1)] + [o['weight'].reshape(-1) for o in s['objects']])
+    out['confidence'] = dict(occupied=int((labels == 1).sum()), low_confidence_occupied=int(((labels == 1) & (weights == LOW_CONF)).sum()),
+                             weights_of_occupied=sorted(set(weights[labels == 1].tolist())), weights_of_free=sorted(set(weights[labels == 0].tolist())))
+    err, logit = torch.rand_like(weights), torch.randn_like(weights)
+    a = class_losses(labels, weights, err, logit)[0]
+    b = class_losses(labels, torch.ones_like(weights), err, logit)[0]
+    out['confidence']['loss_changes_with_weights'] = float(a) != float(b)
+    outside, vehicle_px = 0, 0
+    for t in s['targets']:
+        for m in t['vehicles'].values():
+            vehicle_px += int(m.sum())
+            outside += int((m & ~t['vehicle_mask']).sum())
+        assert not bool((t['static_mask'] & t['vehicle_mask']).any())
+    out['target_vehicle_mask'] = dict(instance_pixels=vehicle_px, missing_from_target=outside, note='instance mask, no depth / box filter')
+    model, dec = build_model(), Decoders()
+    res = sample(model, [s], norm, 0, steps=2)[0]
+    out['sampling_padding_zero'] = all(bool((y[~o['valid']] == 0).all()) for o, (y, _) in zip(s['objects'], res['objects']))
+    res['occ'] = torch.zeros_like(res['occ']) + 0.3
+    parts, obj = support_gaussians(dec, s, res, norm, 0.5)
+    ref = predicted_gaussians(dec, dec.static, res['y'].reshape(-1, Y_C)[:100], grid_centres(s['lo'], s['shape'])[:100], norm)
+    ratio = parts[0][2][:100 * N_GS] / ref[2].clamp(min=1e-9)
+    out['inference_opacity_gating'] = dict(opacity_over_decoder=float(ratio.median()), sigmoid_logit=float(torch.sigmoid(torch.tensor(0.3))))
+    dump('audit', out)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('what', choices=['encode', 'tiles', 'retrieval', 'dit', 'bench', 'domain', 'coverage', 'sanity'])
+    ap.add_argument('what', choices=['encode', 'tiles', 'retrieval', 'dit', 'bench', 'domain', 'coverage', 'sanity', 'repr', 'token_noise', 'audit'])
     ap.add_argument('scenes', nargs='*')
     ap.add_argument('--ckpt')
     ap.add_argument('--samples')

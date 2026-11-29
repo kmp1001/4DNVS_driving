@@ -4,26 +4,30 @@ Everything that goes INTO the model comes from inputs available at inference (eg
 HD map, tracked boxes); teacher content and target images are used for labels and losses only."""
 from teacher import *
 
-DOMAIN = (64, 64, 16)                      # static domain in voxels (16 x 16 x 4 m), benchmark value, not final
+DOMAIN = (192, 192, 16)                    # static domain in voxels: 48 x 48 x 4 m
 CAM_HEIGHT = 1.5                           # nuScenes front camera above ground (m), only to place the domain in z
+PADDING = -2                               # label of padding voxels of the vehicle grids
 PRESENCE_C, MAP_C = 2, 10                  # (vehicles, pedestrians) presence; map 8 + relative height + validity
 OBJ_LOCAL_C, OBJ_VEC_C, TRAJ_C = 8, len(VEH_CLASSES) + 3 + 5, 6
-NORM = f'{CACHE}/norm.pt'
-CONTEXT_RADIUS = 30.0                      # real evidence outside the domain used as fixed rendering context
+NORM = f'{CACHE}/norm_{OBJ_TAG}.pt'
+CONTEXT_MARGIN = 22.0                      # real evidence up to this far outside the domain is fixed rendering context (m)
 
 
 class SceneData:
     """everything of one scene needed to assemble samples (GPU)."""
 
-    def __init__(self, scene, teacher_scope='global'):
+    def __init__(self, scene, teacher_scope='global', vehicles=True):
+        """vehicles = False: static inputs only (static teacher checks before the vehicle representation exists)."""
         self.sc = Scene6(scene)
         bank = torch.load(f'{CACHE}/evidence/{scene}.pt')
+        obj = torch.load(f'{CACHE}/evidence_obj_{OBJ_TAG}/{scene}.pt') if vehicles else dict(objects={}, repr=OBJ_TAG)
+        assert obj['repr'] == OBJ_TAG, 'vehicle evidence of another representation'
         gpu = lambda d: {n: x.cuda() for n, x in d.items()}
         self.static = gpu(bank['static'])
-        self.objects = {i: gpu(t) for i, t in bank['objects'].items()}
+        self.objects = {i: gpu(t) for i, t in obj['objects'].items()}
         self.sizes = bank['sizes']
         self.views = {k: [{n: (x.cuda() if torch.is_tensor(x) else x) for n, x in v.items()} for v in vs] for k, vs in bank['views'].items()}
-        self.teacher = load_teacher(f'{CACHE}/teacher/{scene}_{teacher_scope}.pt')
+        self.teacher = load_teacher(scene, teacher_scope) if vehicles else None
         m = np.load(f'{CACHE}/scenario/{scene}.npz')
         self.bev, self.bev_lo = torch.from_numpy(m['bev']).float().cuda(), torch.tensor([int(m['i0']), int(m['j0'])])
         self.chunks = sorted(self.views)
@@ -48,8 +52,7 @@ class SceneData:
     def mv_view(self, k, t, c):
         """multi-view (teacher) depth of target keyframe (t, c): used for supervision masks and evaluation only."""
         if k not in self._mv:
-            load = lambda g: torch.load(f'{ROOT}/{self.sc.name}/c{k}/{g}.pt', mmap=True)
-            self._mv[k] = {g: {n: v for n, v in load(g).items() if n in ('views', 'depth', 'view_scale')} for g in GROUPS_MV}
+            self._mv[k] = torch.load(f'{RT}/{self.sc.name}/c{k}/mv.pt', mmap=True)
         for g in GROUPS_MV:
             views = [tuple(v) for v in self._mv[k][g]['views']]
             if (t, c) in views:
@@ -59,7 +62,7 @@ class SceneData:
     def target(self, k, t, c):
         """cached target view: image [3,H,W] in [0,1], w2c, K (scene frame), sparse LiDAR depth (keyframes)."""
         if k not in self._targets:
-            self._targets[k] = torch.load(f'{ROOT}/{self.sc.name}/c{k}/targets.pt', mmap=True)
+            self._targets[k] = torch.load(f'{RT}/{self.sc.name}/c{k}/targets.pt', mmap=True)
         T = self._targets[k]
         n = T['keys'].index((t, c))
         lidar = torch.zeros(H_ * W_)
@@ -124,7 +127,7 @@ def centre_votes(centres, views):
 
 def static_evidence(data, k, lo, shape, norm):
     cur_views, past_views = data.obs([k]), data.obs([j for j in data.chunks if j < k])
-    current, history, stats = retrieve(data.static, k, lo, shape, lambda a: visibility_votes(a, cur_views))
+    current, history, stats = retrieve(data.static, k, lo, shape, lambda a, d: visibility_votes(a, cur_views, veto_max=d))
     centres = grid_centres(lo, shape)
     cur = evidence_grid(current, centre_votes(centres, cur_views), len(cur_views), lo, shape, norm)
     his = evidence_grid(history, centre_votes(centres, past_views), len(past_views), lo, shape, norm, now=data.mid_time(k))
@@ -207,7 +210,7 @@ def object_sample(data, k, i, norm, ego):
     tok = data.objects.get(i)
     if tok is None:                          # never observed by the front camera: still generated, no evidence
         tok = {n: x[:0] for n, x in data.static.items()}
-    current, history, stats = retrieve(tok, k, lo, shape, lambda a: object_votes(a, posed_cur))
+    current, history, stats = retrieve(tok, k, lo, shape, lambda a, d: object_votes(a, posed_cur, veto_max=d))
     centres = grid_centres(lo, shape)
     cur = evidence_grid(current, object_votes(centres, posed_cur, half=VOX / 2), len(posed_cur), lo, shape, norm)
     his = evidence_grid(history, object_votes(centres, posed_past, half=VOX / 2), len(posed_past), lo, shape, norm, now=data.mid_time(k))
@@ -240,33 +243,40 @@ def object_sample(data, k, i, norm, ego):
     t = data.teacher['objects'].get(i)
     if t is None:
         label = torch.full((int(shape.prod()),), -1, dtype=torch.int8, device='cuda')
-        y = torch.zeros(len(label), K_PCA + 3, device='cuda')
+        y, weight = torch.zeros(len(label), K_PCA + 3, device='cuda'), torch.ones(len(label), device='cuda')
     else:
-        label, y = object_labels(t, lo, shape)
-    valid = (rel < raw).all(-1).reshape(-1)
-    label[~valid] = -1                                          # padding voxels are never supervised
+        label, y, weight = object_labels(t, lo, shape)
+    valid = (rel < raw).all(-1)
+    label[~valid.reshape(-1)] = PADDING                         # fixed zero: never updated, supervised, decoded or stored
     return dict(inst=i, lo=lo, shape=shape, current=cur, history=his, local=local_c, vector=vec, category=cat, size=size, traj=traj,
                 traj_mask=seen, ref_pos=p / 20, label=label.reshape(*shape.tolist()), y=y.reshape(*shape.tolist(), -1),
-                tokens=dict(current=current, history=history), stats=stats)
+                weight=weight.reshape(*shape.tolist()), valid=valid, tokens=dict(current=current, history=history), stats=stats)
 
 
 # ------------------------------------------------------------------------------------------------- targets
 def render_target(data, k, t, c, lo, shape, objects):
-    """supervision of one target view: pixels the domain is responsible for = static pixels whose multi-view depth point
-    lies inside the domain, plus the owned pixels of the included vehicles."""
+    """supervision of one target view: static pixels whose multi-view depth point lies inside the domain, plus the pixels
+    of the included vehicles from the instance mask (projected box AND vehicle segmentation) - independent of whether the
+    DGGT depth passes the box test. vehicle_fit = that mask eroded by 1 px (training loss)."""
     view = data.target(k, t, c)
     D = data.mv_view(k, t, c)
     own = ownership(data.sc, t, c, D, view['w2c'], view['K'], data.sizes)
-    vv, uu = own['static'].nonzero(as_tuple=True)
+    masks = vehicle_mask(data.sc, t, c)
+    every = torch.zeros(H_, W_, dtype=torch.bool, device='cuda')
+    for m in masks.values():
+        every |= m
+    vv, uu = (own['static'] & ~every).nonzero(as_tuple=True)
     X = unproject_pixels(vv, uu, D[vv, uu], view['w2c'], view['K'])
-    mask = torch.zeros(H_, W_, dtype=torch.bool, device='cuda')
-    mask[vv, uu] = inside_domain(X, lo, shape)
-    vehicle = torch.zeros_like(mask)
+    static = torch.zeros(H_, W_, dtype=torch.bool, device='cuda')
+    static[vv, uu] = inside_domain(X, lo, shape)
+    vehicle, fit = torch.zeros_like(static), torch.zeros_like(static)
     for i in objects:
-        if i in own['owned']:
-            vehicle |= own['owned'][i]
+        if i in masks:
+            vehicle |= masks[i]
+            fit |= ~(F.max_pool2d((~masks[i])[None, None].float(), 3, 1, 1)[0, 0] > 0.5)
     poses = {i: box_scene(data.sc, i, t, c) for i in set(objects) | set(data.objects)}
-    return dict(view, mask=mask | vehicle, static_mask=mask, vehicle_mask=vehicle, poses=poses, mv_depth=D, own=own)
+    return dict(view, mask=static | vehicle, loss_mask=static | fit, static_mask=static, vehicle_mask=vehicle,
+                vehicles={i: masks[i] for i in objects if i in masks}, poses=poses, mv_depth=D)
 
 
 def choose_targets(data, k, rng, lo, shape, objects, n=2, min_px=2000):
@@ -282,11 +292,13 @@ def choose_targets(data, k, rng, lo, shape, objects, n=2, min_px=2000):
 
 
 def context_tokens(data, k, lo, shape, objects):
-    """fixed rendering context from REAL evidence only (chunks <= k): static tokens outside the domain within 30 m of its
-    centre (the latest observation per voxel) and the tokens of vehicles not generated in this sample."""
+    """fixed rendering context from REAL evidence only (chunks <= k): static tokens outside the domain within
+    CONTEXT_MARGIN of its sides (the latest observation per voxel) and the tokens of vehicles not generated here."""
     s = data.static
-    centre = (lo.cuda().float() + shape.cuda().float() / 2) * VOX
-    sel = (s['chunk'] <= k) & ~in_grid(s['idx'].long(), lo, shape) & ((s['anchor'][:, :2] - centre[:2]).norm(dim=1) < CONTEXT_RADIUS)
+    a = lo[:2].cuda().float() * VOX
+    b = a + shape[:2].cuda().float() * VOX
+    near = ((s['anchor'][:, :2] >= a - CONTEXT_MARGIN) & (s['anchor'][:, :2] < b + CONTEXT_MARGIN)).all(1)
+    sel = (s['chunk'] <= k) & ~in_grid(s['idx'].long(), lo, shape) & near
     t = {n: x[sel] for n, x in s.items()}
     if len(t['idx']):
         base = t['idx'].long().min(0).values
@@ -312,10 +324,10 @@ def assemble(data, k, rng, norm, shape=DOMAIN, render=False, lo=None):
     boxes = boxes_of_chunk(data, k)
     ego = data.ego(k)
     ids = objects_in_domain(boxes, lo, shape)
-    label, y = static_labels(data.teacher, lo, shape)
+    label, y, weight = static_labels(data.teacher, lo, shape)
     out = dict(scene=data.sc.name, chunk=k, domain=kind, lo=lo, shape=shape, ego_pos=ego[0], ego_heading=ego[1],
                current=cur, history=his, map=map_condition(data, k, lo, shape), presence=presence_condition(boxes, lo, shape, len(data.sc.chunks[k])),
-               label=label.reshape(*shape.tolist()), y=y.reshape(*shape.tolist(), -1), evidence=ev,
+               label=label.reshape(*shape.tolist()), y=y.reshape(*shape.tolist(), -1), weight=weight.reshape(*shape.tolist()), evidence=ev,
                objects=[object_sample(data, k, i, norm, ego) for i in ids])
     if render:
         out['targets'] = choose_targets(data, k, rng, lo, shape, ids)
@@ -330,16 +342,31 @@ def pairs(split):
 
 def compute_norm(scenes, path=NORM):
     """mean / std of (offset / voxel, PCA code) over the occupied teacher tokens of the TRAINING scenes (static and
-    vehicles pooled)."""
+    vehicles pooled, confidence-weighted equally)."""
     rows = []
     for s in scenes:
         assert SPLIT_OF[s] == 'train'
-        t = torch.load(f'{CACHE}/teacher/{s}_global.pt')
-        for tok in [t['static']] + list(t['objects'].values()):
+        static, objects = teacher_files(s)
+        t, o = torch.load(static), torch.load(objects)
+        assert o['repr'] == OBJ_TAG
+        for tok in [t['static']] + list(o['objects'].values()):
             rows.append(torch.cat([tok['off'] / VOX, tok['code']], 1).double())
     x = torch.cat(rows)
     mean, std = x.mean(0).float(), x.std(0).float()
-    torch.save(dict(y_mean=mean, y_std=std, code_mean=mean[3:], code_std=std[3:], tokens=len(x), scenes=list(scenes)), path)
+    branch = {}
+    for name in ['static', 'object']:
+        part = []
+        for s in scenes:
+            static, objects = teacher_files(s)
+            toks = [torch.load(static)['static']] if name == 'static' else list(torch.load(objects)['objects'].values())
+            part += [torch.cat([t['off'] / VOX, t['code']], 1).double() for t in toks]
+        part = torch.cat(part)
+        branch[name] = dict(tokens=len(part), mean=part.mean(0).float(), std=part.std(0).float(),
+                            normalised_mean=((part - mean.double()) / std.double()).mean(0).float(), normalised_std=((part - mean.double()) / std.double()).std(0).float())
+    torch.save(dict(y_mean=mean, y_std=std, code_mean=mean[3:], code_std=std[3:], tokens=len(x), scenes=list(scenes), repr=OBJ_TAG, branches=branch), path)
+    for name, b in branch.items():
+        print(name, b['tokens'], 'tokens | raw std', [round(float(v), 3) for v in b['std']], '| normalised mean', [round(float(v), 2) for v in b['normalised_mean']],
+              '| normalised std', [round(float(v), 2) for v in b['normalised_std']])
     print('norm from', len(x), 'tokens of', len(scenes), 'training scenes; code std', [round(float(v), 3) for v in std[3:]])
 
 

@@ -1,17 +1,36 @@
 """Task 12.4: train the ONE full-condition scene diffusion model (formal run only after the start conditions hold).
-  torchrun --nproc_per_node 2 train_flow.py --out results/train --lambda-render L --batch B [--steps 10000]
+  torchrun --standalone --nproc_per_node N train_flow.py --out results/train [--steps 10000]      (global batch = N x --batch)
   python train_flow.py --overfit 4 --out results/sanity --steps S --lambda-render L      (short sanity check on fixed samples)
 AdamW lr 1e-4 (weight decay 0, fused), 500 warmup steps then constant, gradient clip 1.0, BF16 DiT (decoder / renderer
-fp32), no EMA. Sample of (rank, step, b) is deterministic: scene-chunk uniform over the training pairs, domain from
+fp32), no EMA, lambda_render 1.0. Gradient norms of every loss term, static and vehicle branch, at each validation. Sample of (rank, step, b) is deterministic: scene-chunk uniform over the training pairs, domain from
 dataset.choose_domain. Render supervision every 4th step. History and HD map dropped independently with p = 0.2 (off in
---overfit). Checkpoint + validation (fixed val samples) every 500 steps; resumes from <out>/latest.pt."""
+--overfit). Checkpoint every 500 steps (latest.pt + model_<step>.pt; resumes from latest.pt). Every 1000 steps and at the
+end: quick_eval on 4 fixed validation samples (full sampling from pure noise, real rendering, structure statistics;
+split over the ranks) -> <out>/eval/step_<s>.json and images, plus gradient norms."""
 import argparse, json, os, time
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from flow import *
+from quick_eval import VAL_ITEMS, eval_item, summary, table, val_item
 
-LR, WARMUP, STEPS, SAVE = 1e-4, 500, 10000, 500
-VAL_SAMPLES = 16
+LR, WARMUP, STEPS, SAVE, EVAL = 1e-4, 500, 10000, 500, 1000
+
+
+def grad_norms(model, dec, M, s, norm):
+    """gradient norm of every loss term w.r.t. the DiT parameters, and w.r.t. the predictions of the static and vehicle
+    branches (render loss included), at t = 0.75."""
+    r = forward_losses(model, dec, M, [s], norm, np.random.default_rng(0), torch.Generator('cuda').manual_seed(0), True, drop=0.0, t_fixed=0.75,
+                       keep_outputs=True)
+    params = list(model.parameters())
+    static = list(r['outputs']['static'])
+    objects = [x for o in r['outputs']['objects'] for x in o]
+    out = {}
+    for name in ['fm', 'occ', 'render']:
+        g = torch.autograd.grad(r[name], params + static + objects, retain_graph=True, allow_unused=True)
+        norm_of = lambda xs: float(torch.cat([x.flatten().float() for x in xs if x is not None] or [torch.zeros(1, device='cuda')]).norm())
+        out[name] = dict(loss=float(r[name]), params=norm_of(g[:len(params)]), static_outputs=norm_of(g[len(params):len(params) + len(static)]),
+                         object_outputs=norm_of(g[len(params) + len(static):]))
+    return out
 
 
 def load_data(scenes):
@@ -23,30 +42,33 @@ def make_sample(data, pair, seed, norm, render):
     return assemble(data[s], k, np.random.default_rng(seed), norm, render=render)
 
 
-@torch.no_grad()
-def validate(model, dec, M, vals, norm):
-    """losses at fixed t and fixed noise on the fixed validation samples, full conditions."""
-    out = {}
-    for t in [0.1, 0.5, 0.9, 0.99]:
-        rows = []
-        for n, s in enumerate(vals):
-            g = torch.Generator('cuda').manual_seed(1000 + n)
-            r = forward_losses(model, dec, M, [s], norm, np.random.default_rng(n), g, render_step=t >= 0.5, drop=0.0, t_fixed=t)
-            rows.append(dict({k: float(v) for k, v in r.items() if k != 'stats'}, **r['stats']))
-        out[f't{t}'] = {k: float(np.nanmean([r[k] for r in rows if k in r])) for k in rows[0]}
-    return out
+def evaluate_step(net, dec, M, items, norm, out, step, rank, world):
+    """items of this rank: (index, SceneData, sample)."""
+    d = f'{out}/eval'
+    os.makedirs(d, exist_ok=True)
+    mine = [eval_item(net, dec, M, data, s, norm, 100 + n, f'{d}/step_{step}_{s["scene"]}') for n, data, s in items]
+    torch.save(mine, f'{d}/step_{step}_rank{rank}.pt')
+    if world > 1:
+        dist.barrier()
+    if rank == 0:
+        every = [x for r in range(world) for x in torch.load(f'{d}/step_{step}_rank{r}.pt')]
+        res = dict(step=step, summary=summary(every), items=every, grad_norms=grad_norms(net, dec, M, items[0][2], norm))
+        net.zero_grad(set_to_none=True)
+        json.dump(res, open(f'{d}/step_{step}.json', 'w'))
+        print('eval', step, '\n' + table(res['summary']), flush=True)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
-    ap.add_argument('--lambda-render', type=float, required=True)
+    ap.add_argument('--lambda-render', type=float, default=LAMBDA_RENDER)
     ap.add_argument('--steps', type=int, default=STEPS)
     ap.add_argument('--batch', type=int, default=1)
     ap.add_argument('--overfit', type=int, default=0)
     ap.add_argument('--norm', default=NORM)
     ap.add_argument('--scenes', nargs='*', help='training scenes (default: all)')
     ap.add_argument('--checkpoint-blocks', action='store_true')
+    ap.add_argument('--eval-every', type=int, default=EVAL, help='0: no evaluation (benchmark / sanity runs)')
     A = ap.parse_args()
     assert A.steps <= STEPS
     ddp = 'RANK' in os.environ
@@ -54,13 +76,14 @@ if __name__ == '__main__':
     if ddp:
         dist.init_process_group('nccl')
         rank, world = dist.get_rank(), dist.get_world_size()
-        assert world <= 2, 'at most 2 GPUs'
+        assert world <= 8
         torch.cuda.set_device(int(os.environ['LOCAL_RANK']))
     os.makedirs(A.out, exist_ok=True)
     torch.manual_seed(0)
     norm = load_norm(A.norm)
     scenes = A.scenes or scene_names('train')
     assert all(SPLIT_OF[s] == 'train' for s in scenes)
+    t_load = time.time()
     data = load_data(scenes)
     train_pairs = [(s, k) for s in scenes for k in data[s].chunks]
     dec, M = Decoders(), Metrics()
@@ -74,17 +97,19 @@ if __name__ == '__main__':
         start = c['step']
     # objects are absent from some samples, so some parameters can be unused in a step
     model = DDP(net, find_unused_parameters=True) if ddp else net
-    fixed, vals = None, None
+    fixed, items = None, []
     if A.overfit:
         rng = np.random.default_rng(2)
         picks = [train_pairs[i] for i in rng.permutation(len(train_pairs))[:A.overfit]]
         fixed = [make_sample(data, p, [3, n], norm, True) for n, p in enumerate(picks)]
         json.dump([dict(scene=s, chunk=k, seed=[3, n]) for n, (s, k) in enumerate(picks)], open(f'{A.out}/overfit_samples.json', 'w'))
-    elif rank == 0:
-        val_data = load_data(scene_names('val'))
-        val_pairs = [(s, k) for s in val_data for k in val_data[s].chunks]
-        rng = np.random.default_rng(1)
-        vals = [make_sample(val_data, val_pairs[i], [1, n], norm, True) for n, i in enumerate(rng.permutation(len(val_pairs))[:VAL_SAMPLES])]
+    elif A.eval_every:
+        for n in range(rank, len(VAL_ITEMS), world):
+            val_data = SceneData(VAL_ITEMS[n])
+            items.append((n, val_data, val_item(val_data, norm)))
+    if rank == 0:
+        print(f'loaded {len(scenes)} training scenes, {len(items)} evaluation samples on rank 0: {time.time() - t_load:.0f}s, '
+              f'{torch.cuda.memory_allocated() / 2**30:.1f} GB', flush=True)
     if rank == 0:
         json.dump(dict(vars(A), world=world, lr=LR, warmup=WARMUP, params=sum(p.numel() for p in net.parameters()), pairs=len(train_pairs)),
                   open(f'{A.out}/config.json', 'w'), indent=1)
@@ -96,7 +121,7 @@ if __name__ == '__main__':
         rng = np.random.default_rng([rank, step])
         t_data = time.time()
         if fixed:
-            samples = [fixed[(step * A.batch + b) % len(fixed)] for b in range(A.batch)]
+            samples = [fixed[((step * world + rank) * A.batch + b) % len(fixed)] for b in range(A.batch)]
         else:
             samples = [make_sample(data, train_pairs[rng.integers(len(train_pairs))], [rank, step, b], norm, render_step) for b in range(A.batch)]
         t_data = time.time() - t_data
@@ -120,11 +145,9 @@ if __name__ == '__main__':
                 torch.save(dict(step=step, model=net.state_dict(), opt=opt.state_dict(), sch=sch.state_dict()), f'{A.out}/latest.tmp')
                 os.replace(f'{A.out}/latest.tmp', f'{A.out}/latest.pt')
                 torch.save(net.state_dict(), f'{A.out}/model_{step}.pt')
-                if vals:
-                    v = validate(net, dec, M, vals, norm)
-                    with open(f'{A.out}/val.jsonl', 'a') as f:
-                        f.write(json.dumps(dict(step=step, **v)) + '\n')
-                    print('val', step, json.dumps(v), flush=True)
+            if A.eval_every and (step % A.eval_every == 0 or step == A.steps):
+                evaluate_step(net, dec, M, items, norm, A.out, step, rank, world)
+                torch.cuda.empty_cache()
             if ddp:
                 dist.barrier()
     if rank == 0:
